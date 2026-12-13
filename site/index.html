@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Hostel Hub360 — NUST student marketplace</title>
+  <meta name="description" content="Buy, sell, exchange and donate hostel essentials, books, electronics, furniture and clothes with verified NUST students. Every listing is checked by our student team.">
+  <meta name="theme-color" content="#F6F1E9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#17110D" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
+  <link rel="canonical" href="/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Hostel Hub360">
+  <meta property="og:title" content="Hostel Hub360 — Graduate smarter. Leave nothing behind.">
+  <meta property="og:description" content="The student-to-student marketplace for NUST hostels. Buy, sell, exchange and donate with verified NUST students.">
+  <meta property="og:image" content="og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Hostel Hub360 — NUST student marketplace">
+  <meta name="twitter:description" content="Buy, sell, exchange and donate hostel essentials with verified NUST students.">
+  <meta name="twitter:image" content="og-image.png">
+
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+
+  <link rel="preload" href="fonts/archivo-wdth.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/app.css">
+  <script>
+    // Apply the saved theme and language before the page paints (no flash).
+    (function () {
+      try {
+        var t = localStorage.getItem('hh360-theme');
+        if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
+        var l = localStorage.getItem('hh360-lang');
+        if (l === 'ur') { document.documentElement.lang = 'ur'; document.documentElement.dir = 'rtl'; }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div id="banner-slot"></div>
+  <header class="site-header" id="site-header"></header>
+  <div class="drawer" id="drawer" hidden></div>
+  <main id="main" tabindex="-1">
+    <div class="boot">
+      <div class="boot-mark" aria-hidden="true"></div>
+      <p>Loading Hostel Hub360…</p>
+      <noscript><p>Hostel Hub360 needs JavaScript switched on.</p></noscript>
+    </div>
+  </main>
+  <footer class="site-footer" id="site-footer"></footer>
+  <div id="demo-bar-slot"></div>
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+  <div class="sr-only" id="route-announcer" aria-live="assertive"></div>
+
+  <script src="config.js"></script>
+  <script src="js/util.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/api-demo.js"></script>
+  <script src="js/api-supabase.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/views-public.js"></script>
+  <script src="js/views-auth.js"></script>
+  <script src="js/views-account.js"></script>
+  <script src="js/views-team.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
