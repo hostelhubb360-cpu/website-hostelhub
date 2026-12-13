@@ -22,6 +22,7 @@
     [/invalid login credentials/i, 'Wrong e-mail or password.'],
     [/token has expired or is invalid|otp.*expired|invalid otp/i, 'That code is wrong or has expired. Ask for a new one.'],
     [/for security purposes, you can only request this after (\d+) seconds/i, 'Please wait a minute before asking for another code.'],
+    [/email rate limit|over_email_send_rate_limit/i, 'So many students are joining right now that our e-mail sender is full. Your account was not created. Please try again in about an hour.'],
     [/rate limit|too many requests/i, 'Too many tries. Please wait a few minutes and try again.'],
     [/password should be at least|weak password|password.*(contain|characters)/i, 'Use at least 8 characters with a letter and a number.'],
     [/duplicate key value.*requests_one_open/i, 'You already have an open request on this item.'],
