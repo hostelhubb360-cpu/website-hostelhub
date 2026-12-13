@@ -314,7 +314,7 @@
           <li><a href="#team-sign-in">${t('teamSignIn')}</a></li><li><a href="#how/desks">${t('helpDesks')}</a></li>
           <li><a href="#safety">${t('safetyRules')}</a></li><li><a href="#terms">${t('terms')}</a></li><li><a href="#privacy">${t('privacy')}</a></li></ul></div>
       </div>
-      <div class="footer-word" aria-hidden="true">Hostel Hub360</div>
+      <div class="footer-word" aria-hidden="true"><svg viewBox="0 0 1000 118" preserveAspectRatio="xMidYMid meet" focusable="false"><text x="0" y="104" textLength="1000" lengthAdjust="spacingAndGlyphs">HOSTEL HUB360</text></svg></div>
       <div class="footer-bottom"><span>© ${new Date().getFullYear()} Hostel Hub360. ${t('footNote')}</span><span>${t('footPay')}</span></div>
     </div>`;
   }

@@ -21,6 +21,28 @@
     } catch (e) { return false; }
   }
 
+  // Admins get a clearly labelled "Team panel" button in the top bar on every page and screen size.
+  const baseRenderHeader = HH.renderHeader;
+  HH.renderHeader = function (route) {
+    baseRenderHeader(route);
+    const me = state.me;
+    if (!me || !me.is_admin) return;
+    const right = document.querySelector('#site-header .header-right');
+    if (!right || right.querySelector('.team-link')) return;
+    const old = right.querySelector('a.icon-btn[href="#team"]');
+    if (old) old.remove();
+    const a = document.createElement('a');
+    a.className = 'btn btn-sm team-link';
+    a.href = '#team';
+    a.style.cssText = 'margin-inline-end:6px;white-space:nowrap;gap:6px';
+    if (route && route.name === 'team') a.setAttribute('aria-current', 'page');
+    a.innerHTML = icon('shield') + '<span>' + (innerWidth < 521 ? 'Team' : 'Team panel') + '</span>';
+    right.insertBefore(a, right.firstChild);
+    // keep the logo visible on small phones: search is still on the Browse page
+    const search = right.querySelector('.icon-btn.show-md');
+    if (search && innerWidth < 521) search.style.display = 'none';
+  };
+
   async function refreshMe() {
     try { state.me = await HH.api.me(); } catch (e) { state.me = null; console.warn(e); }
     try { state.saved = await HH.api.savedIds(); } catch (e) { state.saved = new Set(); }

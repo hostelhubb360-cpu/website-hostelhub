@@ -125,6 +125,19 @@
         if (error) api.linkError = wrap(error).message;
         else { uid = d.user ? d.user.id : uid; api.linkEvent = type; }
       }
+      // Supabase's DEFAULT e-mail templates (used until custom SMTP is set up) come back as
+      // #access_token=…&refresh_token=…&type=signup|recovery, or #error=…&error_description=…
+      const h = new URLSearchParams(location.hash.replace(/^#/, ''));
+      if (h.get('access_token') && h.get('refresh_token')) {
+        const type = h.get('type') === 'recovery' ? 'recovery' : 'signup';
+        const { data: d, error } = await sb.auth.setSession({ access_token: h.get('access_token'), refresh_token: h.get('refresh_token') });
+        history.replaceState(null, '', location.pathname + (type === 'recovery' ? '#reset' : '#account'));
+        if (error) api.linkError = wrap(error).message;
+        else { uid = d.user ? d.user.id : uid; api.linkEvent = type; }
+      } else if (h.get('error_description') || h.get('error')) {
+        api.linkError = (h.get('error_description') || 'This link is invalid or has expired.').replace(/\+/g, ' ').replace(/\.?$/, '.') + ' Ask for a new one.';
+        history.replaceState(null, '', location.pathname + '#sign-in');
+      }
     },
     onChange(f) { listeners.add(f); return () => listeners.delete(f); },
     session() { return uid; },

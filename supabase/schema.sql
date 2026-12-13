@@ -1333,6 +1333,17 @@ create policy "update own photos" on storage.objects for update to authenticated
 create policy "delete own photos" on storage.objects for delete to authenticated
   using (bucket_id = 'listing-photos' and (storage.foldername(name))[1] = auth.uid()::text);
 
+
+-- Hardening: pin search_path on helper functions (Supabase security advisor)
+alter function private.email_domain(text)       set search_path = public, private, pg_temp;
+alter function private.guard_listing()          set search_path = public, private, pg_temp;
+alter function private.guard_private_profile()  set search_path = public, private, pg_temp;
+alter function private.guard_report()           set search_path = public, private, pg_temp;
+alter function private.guard_request()          set search_path = public, private, pg_temp;
+alter function private.guard_saved_search()     set search_path = public, private, pg_temp;
+alter function private.guard_wanted()           set search_path = public, private, pg_temp;
+alter function private.is_backend()             set search_path = public, private, pg_temp;
+
 -- =====================================================================
 --  MAKE YOURSELF AN ADMIN (run after you have signed up on the website):
 --
