@@ -1,0 +1,14 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+# Local tools
+node_modules/
+.vercel/
+.netlify/
+.env
+.env.*
+supabase/.temp/
+# Build output of this repo
+*.zip
