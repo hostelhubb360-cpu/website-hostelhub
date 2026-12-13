@@ -20,4 +20,6 @@ window.HH_CONFIG = {
 
   SITE_NAME: 'Hostel Hub360',
   SUPPORT_EMAIL: 'team@hostelhub360.example' // shown on the help pages
-};
+SUPABASE_URL: 'https://xiilvslixlifyhmluevh.supabase.co',
+SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_…paste yours…',
+  };
