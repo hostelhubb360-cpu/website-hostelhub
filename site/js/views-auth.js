@@ -116,6 +116,7 @@
     main.innerHTML = html`<div class="wrap section"><div class="narrow" style="margin:0 auto;max-width:560px">
       <p class="eyebrow">Step 2 of 2</p><h1 class="h1" style="font-size:clamp(2rem,5vw,3.2rem);margin:8px 0 14px">Check your e-mail</h1>
       <p class="lead">We sent a 6-digit code to <strong>${email || 'your university e-mail'}</strong>. Enter it below. The code works for one hour.</p>
+      <p class="notice" style="margin:0 0 18px"><strong>Not in your inbox?</strong>&nbsp;Look in <strong>Spam / Junk</strong> (and the Other tab in Outlook) for an e-mail from Hostel Hub360, then mark it <strong>Not spam</strong>.</p>
       <div id="v-demo">${isDemo() ? demoCode(saved.code, 'code') : ''}</div>
       <form class="form" id="v-form" novalidate style="margin-top:24px">
         ${email ? html`<input type="hidden" name="email" value="${email}">` : html`<div class="field"><label for="v-email">University e-mail</label><input class="input" id="v-email" name="email" type="email" required autocomplete="email"></div>`}
