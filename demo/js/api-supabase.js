@@ -6,6 +6,7 @@
   'use strict';
   const HH = (window.HH = window.HH || {});
   const BUCKET = 'listing-photos';
+  const PROOFS = 'payment-proofs';
   const PC = 'id,full_name,school,school_self_selected,status,is_admin,deals_done,donations_done,rating_sum,rating_count,resp_count,resp_minutes,created_at';
   const LISTING = `*, seller:profiles!listings_seller_id_fkey(${PC})`;
   const REQUEST = `*, listing:listings!requests_listing_id_fkey(${LISTING}),
@@ -232,6 +233,12 @@
         const { error } = await sb.storage.from(BUCKET).remove(data.map((f) => `${id}/${f.name}`));
         if (error) break;
       }
+      for (;;) {
+        const { data } = await sb.storage.from(PROOFS).list(id, { limit: 100 });
+        if (!data || !data.length) break;
+        const { error } = await sb.storage.from(PROOFS).remove(data.map((f) => `${id}/${f.name}`));
+        if (error) break;
+      }
       await run(sb.rpc('delete_my_account'));
       await sb.auth.signOut({ scope: 'local' });
       uid = null;
@@ -289,6 +296,25 @@
       await removeFiles(l.photos);
     },
     async renewListing(id) { await run(sb.rpc('renew_listing', { p_listing: Number(id) })); },
+    async myPayments(listingId) {
+      let q = sb.from('payments').select('*').eq('user_id', need()).order('id', { ascending: false });
+      if (listingId) q = q.eq('listing_id', Number(listingId));
+      return run(q);
+    },
+    async submitPayment(listingId, days, proof, txn) {
+      const id = need();
+      const path = `${id}/${Number(listingId)}-${Date.now()}.jpg`;
+      const { error } = await sb.storage.from(PROOFS).upload(path, proof.blob, { contentType: 'image/jpeg', upsert: false });
+      if (error) throw wrap(error);
+      try {
+        return await run(sb.rpc('submit_payment', { p_listing: Number(listingId), p_days: Number(days), p_proof: path, p_txn: txn || null }));
+      } catch (e) { await sb.storage.from(PROOFS).remove([path]); throw e; }
+    },
+    async proofUrl(path) {
+      const { data, error } = await sb.storage.from(PROOFS).createSignedUrl(path, 900);
+      if (error) throw wrap(error);
+      return data.signedUrl;
+    },
     async setReserved(id, on) { await run(sb.from('listings').update({ reserved: !!on }).eq('id', Number(id))); },
     async priceSuggestion(category, title) {
       const r = await run(sb.rpc('price_suggestion', { p_category: category, p_title: title || '' }));
@@ -437,6 +463,17 @@
         return l;
       });
     },
+    async adminPayments() {
+      const rows = await run(sb.from('payments').select('*, listing:listings(id,title,type,status,photos,price,category,expires_at,paid_until,seller_id), user:profiles!payments_user_id_fkey(id,full_name,school, private:private_profiles(email,phone))').order('id', { ascending: false }).limit(1000));
+      return rows.map((p) => {
+        const pr = p.user && p.user.private;
+        const pv = pr ? (Array.isArray(pr) ? pr[0] || {} : pr) : {};
+        p.user_email = pv.email || null; p.user_phone = pv.phone || null;
+        if (p.listing) fixListing(p.listing);
+        return p;
+      });
+    },
+    adminDecidePayment(id, action, note) { return run(sb.rpc('admin_decide_payment', { p_payment: Number(id), p_action: action, p_note: note || null })); },
     adminSetListingStatus(ids, status, note) { return run(sb.rpc('admin_set_listing_status', { p_ids: ids.map(Number), p_status: status, p_note: note || null })); },
     adminGetInspection(id) { return run(sb.from('inspections').select('*').eq('listing_id', Number(id)).maybeSingle()); },
     adminSaveInspection(id, s, sterilised, notes) {

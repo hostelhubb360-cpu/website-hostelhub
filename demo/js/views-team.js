@@ -8,7 +8,7 @@
   const catName = (id) => HH.label(HH.CATEGORIES, id);
 
   const TABS = [
-    ['overview', 'Overview'], ['students', 'Students'], ['listings', 'Listings'], ['inspections', 'Inspections'],
+    ['overview', 'Overview'], ['students', 'Students'], ['listings', 'Listings'], ['payments', 'Payments'], ['inspections', 'Inspections'],
     ['requests', 'Requests'], ['reports', 'Reports'], ['wanted', 'Wanted'], ['domains', 'Email domains'], ['log', 'Activity log'], ['settings', 'Settings']
   ];
 
@@ -16,7 +16,7 @@
     const tab = TABS.find((x) => x[0] === route.sub) ? route.sub : 'overview';
     let ov = {};
     try { ov = await api().adminOverview(); } catch (e) { HH.errorToast(e); }
-    const badge = { students: ov.pending_students, listings: ov.pending_listings, inspections: ov.inspections, requests: ov.open_requests, reports: ov.open_reports };
+    const badge = { students: ov.pending_students, listings: ov.pending_listings, payments: ov.pending_payments, inspections: ov.inspections, requests: ov.open_requests, reports: ov.open_reports };
     main.innerHTML = html`<div class="page-head band-dark" style="border:0"><div class="wrap spread" style="align-items:flex-end">
         <div><p class="eyebrow">Team only</p><h1 class="h1">Team panel</h1></div>
         <div class="row"><span class="badge badge-light">${raw(icon('shield'))}Signed in as ${state.me.full_name}</span></div></div></div>
@@ -48,6 +48,63 @@
   }
 
   const T = {
+    // ============================================================ PAYMENTS (team only)
+    async payments(body, route) {
+      const all = await api().adminPayments();
+      const s = route.query.s || 'submitted';
+      const tabs = ['submitted', 'confirmed', 'rejected', 'refunded'];
+      const list = s === 'all' ? all : all.filter((p) => p.status === s);
+      const total = all.filter((p) => p.status === 'confirmed').reduce((a, p) => a + p.amount, 0);
+      body.innerHTML = html`
+        ${subTabs('#team/payments', s, tabs.map((k) => [k, { submitted: 'To check', confirmed: 'Confirmed', rejected: 'Not confirmed', refunded: 'Refunded' }[k], all.filter((p) => p.status === k).length]).concat([['all', 'All', all.length]]))}
+        <div class="toolbar"><span class="muted small">Confirmed so far: <strong>${HH.pkr(total)}</strong>. Check each payment in your ${(state.settings.payment_account || {}).method || 'bank'} app before confirming.</span>
+          <button class="btn btn-sm btn-ghost" type="button" id="pay-export">${raw(icon('download'))}Export CSV</button></div>
+        ${list.length ? html`<div class="rows">${list.map((p) => html`<article class="row-card">
+          <button class="thumb-btn" type="button" data-proof="${p.id}" aria-label="View payment screenshot"><div class="thumb"><img data-proof-img="${p.id}" alt=""></div><span class="thumb-zoom" aria-hidden="true">${raw(icon('search'))}</span></button>
+          <div style="min-width:0"><strong style="font-size:17px">${HH.pkr(p.amount)}</strong> · ${p.days} days ${HH.statusBadge(HH.PAYMENT_STATUS, p.status)}
+            <p class="small" style="margin:6px 0 0">For ${p.listing ? html`<a href="#item-${p.listing.id}">${p.listing.title}</a> <span class="muted">#${p.listing.id} · ${HH.LISTING_STATUS[HH.displayStatus(p.listing)].en}</span>` : 'a deleted listing'}</p>
+            <p class="small" style="margin:4px 0 0">${p.user ? html`<a href="#seller-${p.user_id}">${p.user.full_name}</a> · ${p.user.school}` : 'Unknown student'}${p.user_email ? ' · ' + p.user_email : ''}${p.user_phone ? ' · ' + p.user_phone : ''}</p>
+            <p class="small muted" style="margin:4px 0 0">Transaction ID: ${p.txn_id || '—'} · sent ${HH.timeAgo(p.created_at)}${p.decided_at ? ' · handled ' + HH.timeAgo(p.decided_at) : ''}${p.listing && p.status === 'confirmed' && p.listing.paid_until ? ' · paid until ' + HH.fmtDate(p.listing.paid_until) : ''}</p>
+            ${p.admin_note ? html`<p class="note">Note: ${p.admin_note}</p>` : ''}</div>
+          <div class="actions">
+            <button class="btn btn-sm btn-ghost" type="button" data-proof="${p.id}">${raw(icon('eye'))}Screenshot</button>
+            ${p.status === 'submitted' ? html`<button class="btn btn-sm btn-ok" type="button" data-pay="confirm" data-id="${p.id}">${raw(icon('check'))}Confirm &amp; publish</button>
+              <button class="btn btn-sm btn-ghost btn-danger" type="button" data-pay="reject" data-id="${p.id}">Not received</button>` : ''}
+            ${p.status === 'confirmed' ? html`<button class="btn btn-sm btn-ghost" type="button" data-pay="refund" data-id="${p.id}">Mark refunded</button>` : ''}
+          </div></article>`)}</div>` : HH.empty('Nothing here', s === 'submitted' ? 'No payments waiting. Nice work!' : '', '', 'box')}`.toString();
+      // load the private screenshots (short-lived links)
+      list.forEach(async (p) => {
+        try { const u = await api().proofUrl(p.proof_path); const img = body.querySelector(`[data-proof-img="${p.id}"]`); if (img) img.src = u; } catch (e) { /* shown on click */ }
+      });
+      $('#pay-export').addEventListener('click', () => exportCsv('payments', all.map((p) => ({ id: p.id, status: p.status, amount: p.amount, days: p.days, txn_id: p.txn_id || '',
+        listing_id: p.listing_id, listing: p.listing ? p.listing.title : '', student: p.user ? p.user.full_name : '', email: p.user_email || '', sent: p.created_at, handled: p.decided_at || '', note: p.admin_note || '' }))));
+      body.onclick = async (e) => {
+        const v = e.target.closest('[data-proof]');
+        if (v) {
+          const p = all.find((x) => String(x.id) === v.dataset.proof);
+          try { HH.photoViewer([await api().proofUrl(p.proof_path)], 0, 'Payment ' + HH.pkr(p.amount) + ' — ' + (p.user ? p.user.full_name : '')); } catch (ex) { HH.errorToast(ex); }
+          return;
+        }
+        const b = e.target.closest('[data-pay]'); if (!b) return;
+        const p = all.find((x) => String(x.id) === b.dataset.id);
+        const act = b.dataset.pay;
+        let note = null;
+        if (act === 'confirm') {
+          if (!(await HH.confirmDialog('Confirm this payment?', 'Only confirm if ' + HH.pkr(p.amount) + ' is in your account. "' + (p.listing ? p.listing.title : '') + '" goes live for ' + p.days + ' days.', 'Confirm & publish'))) return;
+        } else {
+          note = await HH.promptDialog(act === 'reject' ? 'Payment not received' : 'Mark as refunded', act === 'reject' ? 'Note for the student' : 'How was it refunded?',
+            { required: true, multiline: true, ok: act === 'reject' ? 'Send' : 'Mark refunded', danger: act === 'refund',
+              hint: act === 'reject' ? 'e.g. We did not receive Rs 150. Please check the number and send the screenshot again.' : 'e.g. Sent Rs 150 back by SadaPay on 15 Dec. If the listing is live, it comes down.' });
+          if (note == null) return;
+        }
+        try {
+          await HH.busy(b, () => api().adminDecidePayment(p.id, act, note));
+          HH.toast({ confirm: 'Confirmed. The listing is live.', reject: 'Student told the payment was not received.', refund: 'Marked as refunded.' }[act], 'ok');
+          HH.rerender();
+        } catch (ex) { HH.errorToast(ex); }
+      };
+    },
+
     // ============================================================ OVERVIEW
     async overview(body, route, ov) {
       const st = await api().adminStats();
@@ -57,6 +114,7 @@
         <div class="stat-grid">
           <a class="stat" href="#team/students?s=pending"><span class="n">${ov.pending_students || 0}</span><span class="l">Students waiting</span></a>
           <a class="stat" href="#team/listings?s=pending"><span class="n">${ov.pending_listings || 0}</span><span class="l">Listings waiting</span></a>
+          <a class="stat" href="#team/payments"><span class="n">${ov.pending_payments || 0}</span><span class="l">Payments to check</span></a>
           <a class="stat" href="#team/inspections"><span class="n">${ov.inspections || 0}</span><span class="l">Inspections to do</span></a>
           <a class="stat" href="#team/requests"><span class="n">${ov.open_requests || 0}</span><span class="l">Open requests</span></a>
           <a class="stat" href="#team/reports"><span class="n">${ov.open_reports || 0}</span><span class="l">Open reports</span></a>
@@ -150,7 +208,7 @@
     async listings(body, route) {
       const all = await api().adminListings();
       const s = route.query.s || 'pending';
-      const tabs = ['pending', 'live', 'changes', 'rejected', 'removed', 'done', 'expired'];
+      const tabs = ['pending', 'payment', 'live', 'changes', 'rejected', 'removed', 'done', 'expired'];
       const ds = (l) => HH.displayStatus(l);
       const list = s === 'all' ? all : all.filter((l) => ds(l) === s);
       body.innerHTML = html`
@@ -168,10 +226,10 @@
             ${l.admin_note ? html`<p class="note">Note: ${l.admin_note}</p>` : ''}</div>
           <div class="actions">
             <a class="btn btn-sm btn-ghost" href="#item-${l.id}">${raw(icon('eye'))}View full listing</a>
-            ${['pending', 'changes', 'rejected', 'removed'].includes(l.status) ? html`<button class="btn btn-sm btn-ok" type="button" data-ls="live" data-id="${l.id}">Approve</button>` : ''}
+            ${['pending', 'changes', 'rejected', 'removed'].includes(l.status) ? html`<button class="btn btn-sm btn-ok" type="button" data-ls="live" data-id="${l.id}">${HH.isPaidType(l) && !(l.paid_until && new Date(l.paid_until) > new Date()) ? 'Approve → ask for payment' : 'Approve'}</button>` : ''}
             ${['pending', 'live'].includes(l.status) ? html`<button class="btn btn-sm btn-ghost" type="button" data-ls="changes" data-id="${l.id}">Ask for changes</button>` : ''}
             ${l.status === 'pending' ? html`<button class="btn btn-sm btn-ghost" type="button" data-ls="rejected" data-id="${l.id}">Reject</button>` : ''}
-            ${['live', 'changes', 'pending'].includes(l.status) ? html`<button class="btn btn-sm btn-ghost btn-danger" type="button" data-ls="removed" data-id="${l.id}">Remove</button>` : ''}
+            ${['live', 'changes', 'pending', 'payment'].includes(l.status) ? html`<button class="btn btn-sm btn-ghost btn-danger" type="button" data-ls="removed" data-id="${l.id}">Remove</button>` : ''}
             ${['pending', 'live'].includes(l.status) ? html`<button class="btn btn-sm btn-ghost" type="button" data-inspect="${l.id}" data-title="${l.title}">${raw(icon('shield'))}${l.score != null ? 'Re-score' : 'Inspect'}</button>` : ''}
           </div></article>`)}</div>` : HH.empty('Nothing here', s === 'pending' ? 'All listings are reviewed. Nice work!' : '', '', 'box')}`.toString();
       const ids = selection(body);

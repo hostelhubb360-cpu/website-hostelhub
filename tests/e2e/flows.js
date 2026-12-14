@@ -189,6 +189,43 @@ function assert(c, m) { if (!c) throw new Error('ASSERT: ' + m); }
   ok('Team: students show e-mail, activity log and dashboard stats render');
   await signOut();
 
+  // ---- paid listing: seller pays, team confirms
+  await go('#sign-in');
+  await p.fill('#si-email', 'hamza.tariq@nust.edu.pk'); await p.fill('#si-pw', 'secret123');
+  await p.click('#si-form button[type=submit]'); await p.waitForTimeout(800);
+  await go('#account/listings');
+  assert(/pay to publish/i.test(await p.locator('#main').innerText()), 'approved sell listing waits for payment');
+  await go('#browse?q=Desk%20organiser');
+  assert((await p.locator('#b-grid .card').count()) === 0, 'unpaid listing hidden from browse');
+  await go('#account/listings');
+  await p.locator('.row-card', { hasText: 'Desk organiser' }).locator('a[href^="#pay-"]').click(); await p.waitForTimeout(700);
+  await noOverflow('pay');
+  assert(/03008727444/.test(await p.locator('#main').innerText()), 'SadaPay number shown');
+  await p.locator('input[name=days][value="14"]').check({ force: true });
+  assert(/250/.test(await p.locator('#pay-amount').innerText()), '14 days costs Rs 250');
+  await p.click('#pay-form button[type=submit]'); await p.waitForTimeout(400);
+  assert(/screenshot/i.test(await p.locator('#pay-form .form-error').innerText()), 'screenshot required');
+  await p.locator('#pf-pick input[type=file]').setInputFiles({ name: 'proof.png', mimeType: 'image/png', buffer: require('fs').readFileSync(__dirname + '/../../site/icons/icon-192.png') });
+  await p.waitForTimeout(600);
+  await p.fill('#pf-txn', 'TX998877');
+  await shot('pay');
+  await p.click('#pay-form button[type=submit]'); await p.waitForTimeout(900);
+  { const t = await p.locator('#main').innerText(); assert(/sent/i.test(t) && /250/.test(t), 'payment shown as sent: ' + t.slice(0, 900) + ' / ' + (await toast()) + ' / ' + p.url()); }
+  await signOut();
+  await go('#team-sign-in'); await demoAs('admin');
+  await go('#team/payments'); await noOverflow('team payments');
+  const prow = p.locator('.row-card', { hasText: 'Desk organiser' });
+  assert(/TX998877/.test(await prow.innerText()), 'team sees transaction id');
+  await prow.locator('[data-proof]').last().click(); await p.waitForTimeout(400);
+  assert(await p.locator('dialog[open] img').count() >= 1, 'screenshot opens');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+  await shot('team-payments');
+  await prow.locator('[data-pay="confirm"]').click(); await p.waitForTimeout(300); await modalOk(); await p.waitForTimeout(600);
+  await go('#team/payments?s=confirmed');
+  assert(/Desk organiser/.test(await p.locator('#main').innerText()), 'payment confirmed');
+  ok('Paid listing: seller pays Rs 250 with screenshot, team confirms, listing goes live');
+  await signOut();
+
   // ---- Ayesha makes an offer
   await go('#sign-in'); await demoAs('student');
   await go('#browse?q=Desk%20organiser');

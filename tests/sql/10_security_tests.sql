@@ -184,6 +184,113 @@ do $$ begin
   if (select score from public.listings where id = test.lid('Room air')) <> 8.7 then raise exception 'TEST FAIL score %', (select score from public.listings where id=test.lid('Room air')); end if;
   raise notice 'ok: inspection score 8.7 (9*.3+8*.25+9*.25+7*.1+10*.1)';
 end $$;
+
+-- ---------- paid listings: Sell/Exchange wait for payment, Donate goes live ----------
+do $$ begin
+  if (select status from public.listings where id = test.lid('Room air')) <> 'payment' then raise exception 'TEST FAIL sell not in payment'; end if;
+  if (select status from public.listings where id = test.lid('Casio')) <> 'payment' then raise exception 'TEST FAIL exchange not in payment'; end if;
+  if (select status from public.listings where id = test.lid('Move-out')) <> 'live' then raise exception 'TEST FAIL donate not live'; end if;
+  raise notice 'ok: approved Sell/Exchange wait for payment, Donate is live';
+end $$;
+select test.as_user('bob@smme.nust.edu.pk');
+do $$ begin
+  if exists (select 1 from public.listings where id = test.lid('Room air')) then raise exception 'TEST FAIL bob sees unpaid listing'; end if;
+  raise notice 'ok: unpaid listing hidden from others';
+end $$;
+do $$ begin
+  perform public.submit_payment(test.lid('Room air'), 7, test.uid('bob@smme.nust.edu.pk')::text || '/p.jpg', null);
+  raise exception 'TEST FAIL bob paid for alice';
+exception when others then if sqlerrm like 'TEST FAIL%' then raise; end if; raise notice 'ok: cannot pay for someone else''s listing';
+end $$;
+select test.as_user('alice@seecs.edu.pk');
+do $$ begin
+  update public.listings set paid_until = now() + interval '1 year' where id = test.lid('Room air');
+  raise exception 'TEST FAIL owner set paid_until';
+exception when others then if sqlerrm like 'TEST FAIL%' then raise; end if; raise notice 'ok: owner cannot give themselves paid time';
+end $$;
+do $$ begin
+  update public.listings set status = 'live' where id = test.lid('Room air');
+  raise exception 'TEST FAIL owner set live';
+exception when others then if sqlerrm like 'TEST FAIL%' then raise; end if; raise notice 'ok: owner cannot skip payment';
+end $$;
+do $$ begin
+  perform public.submit_payment(test.lid('Move-out'), 7, auth.uid()::text || '/p.jpg', null);
+  raise exception 'TEST FAIL paid for donation';
+exception when others then if sqlerrm like 'TEST FAIL%' then raise; end if; raise notice 'ok: free listings take no payment';
+end $$;
+do $$ begin
+  perform public.submit_payment(test.lid('Room air'), 30, auth.uid()::text || '/p.jpg', null);
+  raise exception 'TEST FAIL 30 days accepted';
+exception when others then if sqlerrm like 'TEST FAIL%' then raise; end if; raise notice 'ok: only 7 or 14 days';
+end $$;
+do $$ begin
+  perform public.submit_payment(test.lid('Room air'), 7, test.uid('bob@smme.nust.edu.pk')::text || '/p.jpg', null);
+  raise exception 'TEST FAIL foreign proof path';
+exception when others then if sqlerrm like 'TEST FAIL%' then raise; end if; raise notice 'ok: screenshot must be in own folder';
+end $$;
+do $$ begin
+  insert into public.payments (listing_id, user_id, days, amount, proof_path, status)
+  values (test.lid('Room air'), auth.uid(), 14, 1, auth.uid()::text || '/p.jpg', 'confirmed');
+  raise exception 'TEST FAIL direct insert';
+exception when others then if sqlerrm like 'TEST FAIL%' then raise; end if; raise notice 'ok: payments only through submit_payment';
+end $$;
+select public.submit_payment(test.lid('Room air'), 7, auth.uid()::text || '/p1.jpg', 'TX123');
+select public.submit_payment(test.lid('Casio'), 14, auth.uid()::text || '/p2.jpg', null);
+do $$ begin
+  if (select amount from public.payments where listing_id = test.lid('Room air')) <> 150 then raise exception 'TEST FAIL price 7'; end if;
+  if (select amount from public.payments where listing_id = test.lid('Casio')) <> 250 then raise exception 'TEST FAIL price 14'; end if;
+  raise notice 'ok: prices set by the server (150 / 250)';
+end $$;
+do $$ begin
+  perform public.submit_payment(test.lid('Room air'), 7, auth.uid()::text || '/p3.jpg', null);
+  raise exception 'TEST FAIL double payment';
+exception when others then if sqlerrm like 'TEST FAIL%' then raise; end if; raise notice 'ok: one open payment per listing';
+end $$;
+do $$ begin
+  perform public.admin_decide_payment((select id from public.payments where listing_id = test.lid('Room air')), 'confirm', null);
+  raise exception 'TEST FAIL student confirmed';
+exception when others then if sqlerrm like 'TEST FAIL%' then raise; end if; raise notice 'ok: students cannot confirm payments';
+end $$;
+select test.as_user('bob@smme.nust.edu.pk');
+do $$ begin
+  if exists (select 1 from public.payments) then raise exception 'TEST FAIL bob sees payments'; end if;
+  raise notice 'ok: other students cannot see payments';
+end $$;
+select test.as_user('admin@seecs.nust.edu.pk');
+do $$ begin
+  if (public.admin_overview()->>'pending_payments')::int <> 2 then raise exception 'TEST FAIL overview payments'; end if;
+  perform public.admin_decide_payment((select id from public.payments where listing_id = test.lid('Casio')), 'reject', '');
+  raise exception 'TEST FAIL reject without note';
+exception when others then if sqlerrm like 'TEST FAIL%' then raise; end if; raise notice 'ok: rejecting a payment needs a note';
+end $$;
+select public.admin_decide_payment((select id from public.payments where listing_id = test.lid('Room air')), 'confirm', null);
+do $$ declare l public.listings; begin
+  select * into l from public.listings where id = test.lid('Room air');
+  if l.status <> 'live' then raise exception 'TEST FAIL not live after confirm'; end if;
+  if abs(extract(epoch from (l.expires_at - (now() + interval '7 days')))) > 60 then raise exception 'TEST FAIL 7 days %', l.expires_at; end if;
+  raise notice 'ok: confirmed payment puts it live for exactly 7 days';
+end $$;
+select public.admin_decide_payment((select id from public.payments where listing_id = test.lid('Casio')), 'reject', 'Screenshot is blurry');
+do $$ begin
+  if (select status from public.listings where id = test.lid('Casio')) <> 'payment' then raise exception 'TEST FAIL casio status'; end if;
+  raise notice 'ok: rejected payment keeps the listing waiting for payment';
+end $$;
+select test.as_user('alice@seecs.edu.pk');
+select public.submit_payment(test.lid('Casio'), 14, auth.uid()::text || '/p4.jpg', null);
+do $$ begin
+  perform public.renew_listing(test.lid('Room air'));
+  raise exception 'TEST FAIL free renew of paid listing';
+exception when others then if sqlerrm like 'TEST FAIL%' then raise; end if; raise notice 'ok: paid listings cannot use the free renewal';
+end $$;
+select test.as_user('admin@seecs.nust.edu.pk');
+select public.admin_decide_payment((select id from public.payments where listing_id = test.lid('Casio') and status = 'submitted'), 'confirm', null);
+do $$ begin
+  if abs(extract(epoch from ((select expires_at from public.listings where id = test.lid('Casio')) - (now() + interval '14 days')))) > 60 then raise exception 'TEST FAIL 14 days'; end if;
+  perform public.admin_decide_payment((select id from public.payments where listing_id = test.lid('Casio') and status = 'confirmed'), 'confirm', null);
+  raise exception 'TEST FAIL confirmed twice';
+exception when others then if sqlerrm like 'TEST FAIL%' then raise; end if; raise notice 'ok: 14 days, and a payment is confirmed only once';
+end $$;
+
 select public.admin_set_student_status(array[test.uid('carol@nust.edu.pk')], 'approved', null);
 do $$ begin
   perform public.admin_set_student_status(array[test.uid('dave@student.nust.edu.pk')], 'approved', null);
@@ -383,4 +490,16 @@ do $$ begin
   raise exception 'TEST FAIL email change';
 exception when others then if sqlerrm like 'TEST FAIL%' then raise; end if; raise notice 'ok: cannot switch to gmail';
 end $$;
+-- ---------- refund: paid time is removed, a live listing comes down ----------
+select test.as_user('admin@seecs.nust.edu.pk');
+do $$ declare v_before text; v_after text; begin
+  select status into v_before from public.listings where id = test.lid('Casio');
+  perform public.admin_decide_payment((select id from public.payments where listing_id = test.lid('Casio') and status = 'confirmed'), 'refund', 'Refunded via SadaPay');
+  select status into v_after from public.listings where id = test.lid('Casio');
+  if (select count(*) from public.payments where listing_id = test.lid('Casio') and status = 'refunded') <> 1 then raise exception 'TEST FAIL refund status'; end if;
+  if v_before = 'live' and v_after <> 'removed' then raise exception 'TEST FAIL refunded listing still live'; end if;
+  if (select paid_until from public.listings where id = test.lid('Casio')) is not null then raise exception 'TEST FAIL paid time kept'; end if;
+  raise notice 'ok: refund recorded, paid time removed (% -> %)', v_before, v_after;
+end $$;
+
 \echo ALL SECURITY TESTS PASSED

@@ -154,13 +154,15 @@
 
     return {
       v: 1, created_at: now(),
-      settings: { manual_approval: false, moving_out_mode: true, moving_out_message: 'Semester ends soon. List everything you are leaving behind in one go.' },
+      settings: { manual_approval: false, moving_out_mode: true, moving_out_message: 'Semester ends soon. List everything you are leaving behind in one go.',
+        listing_plans: clone(HH.DEFAULT_PLANS), payment_account: { method: 'SadaPay', number: '03008727444', name: 'Umar Alvi' } },
+      payments: [],
       domains: clone(HH.DEFAULT_DOMAINS), users, profiles, priv, listings, inspections,
       saved: [{ user_id: 'u-ayesha', listing_id: byTitle('Single foam') }, { user_id: 'u-ayesha', listing_id: byTitle('Sony wireless') }],
       blocks: [], requests, messages, ratings, reports, wanted, wanted_replies: [],
       saved_searches: [{ id: 1, user_id: 'u-ayesha', name: 'Bicycles under 15k', q: 'bicycle', type: 'sell', category: null, area: null, max_price: 15000, verified_only: false, created_at: iso(t - 3 * DAY) }],
       notifications, admin_log,
-      seq: { listing: lid, request: rid, message: 4, report: 2, wanted: 4, saved_search: 2, notification: 4, log: 5 }
+      seq: { payment: 1, listing: lid, request: rid, message: 4, report: 2, wanted: 4, saved_search: 2, notification: 4, log: 5 }
     };
   }
 
@@ -172,6 +174,14 @@
   function load() {
     try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { S = null; }
     if (!S || S.v !== 1) { S = seed(); persist(); }
+    // older demo data: add what paid listings need
+    if (!S.payments) {
+      S.payments = []; S.seq.payment = 1;
+      S.settings.listing_plans = S.settings.listing_plans || clone(HH.DEFAULT_PLANS);
+      S.settings.payment_account = S.settings.payment_account || { method: 'SadaPay', number: '03008727444', name: 'Umar Alvi' };
+      persist();
+    }
+    S.listings.forEach((l) => { if (l.paid_until === undefined) l.paid_until = HH.isPaidType(l) && l.status === 'live' ? l.expires_at : null; });
     try { sessionId = localStorage.getItem(SKEY) || null; } catch (e) { sessionId = null; }
     if (sessionId && !S.profiles.find((p) => p.id === sessionId)) sessionId = null;
   }
@@ -388,7 +398,8 @@
       S.requests = S.requests.filter((r) => r.buyer_id !== id && r.seller_id !== id && !mine.includes(r.listing_id));
       const reqIds = new Set(S.requests.map((r) => r.id));
       S.messages = S.messages.filter((m) => reqIds.has(m.request_id));
-      ['saved', 'saved_searches', 'notifications', 'wanted'].forEach((k) => { S[k] = S[k].filter((x) => x.user_id !== id); });
+      ['saved', 'saved_searches', 'notifications', 'wanted', 'payments'].forEach((k) => { S[k] = S[k].filter((x) => x.user_id !== id); });
+      S.payments = S.payments.filter((p) => !mine.includes(p.listing_id));
       S.saved = S.saved.filter((x) => !mine.includes(x.listing_id));
       S.blocks = S.blocks.filter((b) => b.blocker_id !== id && b.blocked_id !== id);
       S.ratings = S.ratings.filter((r) => r.seller_id !== id);
@@ -475,6 +486,7 @@
     async renewListing(id) {
       await wait(); requireUser();
       const l = S.listings.find((x) => x.id === Number(id));
+      if (l && l.seller_id === sessionId && HH.isPaidType(l)) fail('Sell and Exchange listings are extended by paying for 7 or 14 more days.');
       if (!l || l.seller_id !== sessionId || l.status !== 'live') fail('Only your live listings can be renewed.');
       l.expires_at = iso(Date.now() + 60 * DAY); persist();
     },
@@ -762,6 +774,7 @@
       return {
         pending_students: S.profiles.filter((p) => p.status === 'pending').length,
         pending_listings: S.listings.filter((l) => l.status === 'pending').length,
+        pending_payments: S.payments.filter((p) => p.status === 'submitted').length,
         inspections: S.listings.filter((l) => l.inspection_requested && !l.inspected_at && ['pending', 'live'].includes(l.status)).length,
         open_requests: S.requests.filter((r) => ['pending', 'accepted'].includes(r.status)).length,
         open_reports: S.reports.filter((r) => r.status === 'open').length,
@@ -820,6 +833,73 @@
       p.school = school; p.school_self_selected = false;
       log('school_changed', 'student', uid, p.full_name + ' — ' + school); persist();
     },
+    async myPayments(listingId) {
+      await wait(); requireUser();
+      return S.payments.filter((p) => p.user_id === sessionId && (!listingId || p.listing_id === Number(listingId))).sort((a, b) => b.id - a.id).map(clone);
+    },
+    async submitPayment(listingId, days, proof, txn) {
+      await wait(); requireApproved('pay');
+      const l = S.listings.find((x) => x.id === Number(listingId) && x.seller_id === sessionId);
+      if (!l) fail('Listing not found.');
+      if (!HH.isPaidType(l)) fail('This listing is free.');
+      if (!['payment', 'live'].includes(l.status)) fail('You can pay once the team has approved the listing.');
+      const plan = (S.settings.listing_plans || []).find((p) => p.days === Number(days));
+      if (!plan) fail('Choose 7 or 14 days.');
+      if (!proof || !proof.dataUrl) fail('Please upload a screenshot of your payment.');
+      if (S.payments.some((p) => p.listing_id === l.id && p.status === 'submitted')) fail('You already sent a payment for this listing. The team will check it soon.');
+      const p = { id: next('payment'), listing_id: l.id, user_id: sessionId, days: plan.days, amount: plan.price, proof_path: proof.dataUrl,
+        txn_id: String(txn || '').trim().slice(0, 64) || null, status: 'submitted', admin_note: null, created_at: now(), decided_at: null, decided_by: null };
+      S.payments.push(p);
+      S.profiles.filter((x) => x.is_admin).forEach((a) => notify(a.id, 'payment_submitted', 'Payment to check: Rs ' + p.amount + ' for "' + l.title + '"', p.days + ' days', '#team/payments'));
+      persist(); return p.id;
+    },
+    async proofUrl(path) { return path; },
+    async adminPayments() {
+      await wait(); requireAdmin();
+      return S.payments.slice().sort((a, b) => b.id - a.id).map((p) => {
+        const l = S.listings.find((x) => x.id === p.listing_id); const u = prof(p.user_id); const v = pv(p.user_id) || {};
+        return Object.assign(clone(p), { listing: l ? clone(l) : null, user: u ? pubProfile(u) : null, user_email: v.email || null, user_phone: v.phone || null });
+      });
+    },
+    async adminDecidePayment(id, action, note) {
+      await wait(); requireAdmin();
+      const p = S.payments.find((x) => x.id === Number(id)); if (!p) fail('Payment not found.');
+      const l = S.listings.find((x) => x.id === p.listing_id);
+      note = String(note || '').trim();
+      if (action === 'confirm') {
+        if (p.status !== 'submitted') fail('This payment was already handled.');
+        if (!l || !['payment', 'live'].includes(l.status)) fail('The listing is no longer waiting for payment.');
+        const from = Math.max(Date.now(), l.paid_until ? new Date(l.paid_until).getTime() : 0);
+        const until = iso(from + p.days * DAY);
+        const wasWaiting = l.status === 'payment';
+        Object.assign(p, { status: 'confirmed', decided_at: now(), decided_by: sessionId, admin_note: note || null });
+        Object.assign(l, { status: 'live', paid_until: until, expires_at: until, approved_at: l.approved_at || now(), admin_note: null });
+        notify(l.seller_id, 'payment_confirmed', 'Payment confirmed — your listing is live: "' + l.title + '"', 'It shows until ' + HH.fmtDate(until) + '.', '#item-' + l.id);
+        if (wasWaiting) matchSavedSearches(l);
+        log('payment_confirmed', 'payment', p.id, 'Rs ' + p.amount + ' · ' + p.days + ' days · ' + l.title);
+      } else if (action === 'reject') {
+        if (p.status !== 'submitted') fail('This payment was already handled.');
+        if (note.length < 3) fail('Please add a note for the student.');
+        Object.assign(p, { status: 'rejected', decided_at: now(), decided_by: sessionId, admin_note: note });
+        notify(p.user_id, 'payment_rejected', 'Payment not confirmed: "' + (l ? l.title : '') + '"', note, '#pay-' + p.listing_id);
+        log('payment_rejected', 'payment', p.id, (l ? l.title : '') + ' — ' + note);
+      } else if (action === 'refund') {
+        if (p.status !== 'confirmed') fail('Only confirmed payments can be refunded.');
+        if (note.length < 3) fail('Please add a note (e.g. why and how it was refunded).');
+        Object.assign(p, { status: 'refunded', decided_at: now(), decided_by: sessionId, admin_note: note });
+        if (l) {
+          const wasLive = l.status === 'live';
+          l.paid_until = null; l.reserved = false;
+          if (wasLive) {
+            l.status = 'removed'; l.admin_note = ('Payment refunded: ' + note).slice(0, 500);
+            S.requests.forEach((r) => { if (r.listing_id === l.id && ['pending', 'accepted'].includes(r.status)) { r.status = 'cancelled'; r.status_note = 'The listing was taken down.'; } });
+          }
+        }
+        notify(p.user_id, 'payment_refunded', 'Payment refunded: "' + (l ? l.title : '') + '"', note, '#account/listings');
+        log('payment_refunded', 'payment', p.id, 'Rs ' + p.amount + ' · ' + (l ? l.title : '') + ' — ' + note);
+      } else fail('Unknown action.');
+      persist();
+    },
     async adminListings() {
       await wait(); requireAdmin();
       return S.listings.slice().sort((a, b) => b.id - a.id).map((l) => Object.assign(withSeller(l), {
@@ -834,9 +914,17 @@
       ids.forEach((id) => {
         const l = S.listings.find((x) => x.id === Number(id));
         if (!l || l.status === status || l.status === 'done') return;
+        if (status === 'live' && HH.isPaidType(l) && !(l.paid_until && new Date(l.paid_until) > new Date())) {
+          if (l.status === 'payment') return;
+          l.status = 'payment'; l.admin_note = null; l.approved_at = now(); l.reserved = false;
+          S.requests.forEach((r) => { if (r.listing_id === l.id && ['pending', 'accepted'].includes(r.status)) { r.status = 'cancelled'; r.status_note = 'The listing was taken down.'; } });
+          notify(l.seller_id, 'listing_payment', 'Approved — pay to publish: "' + l.title + '"', 'Your listing passed the team check. Pay to put it online for 7 or 14 days.', '#pay-' + l.id);
+          log('listing_payment_requested', 'listing', l.id, l.title);
+          n++; return;
+        }
         l.status = status;
         l.admin_note = status === 'live' ? null : note;
-        if (status === 'live') { l.approved_at = now(); l.expires_at = iso(Date.now() + 60 * DAY); }
+        if (status === 'live') { l.approved_at = now(); l.expires_at = HH.isPaidType(l) ? l.paid_until : iso(Date.now() + 60 * DAY); }
         else {
           l.reserved = false;
           S.requests.forEach((r) => { if (r.listing_id === l.id && ['pending', 'accepted'].includes(r.status)) { r.status = 'cancelled'; r.status_note = 'The listing was taken down.'; } });
@@ -922,7 +1010,7 @@
     async adminLog() { await wait(); requireAdmin(); return S.admin_log.slice().sort((a, b) => b.id - a.id).map(clone); },
     async adminSetSetting(key, value) {
       await wait(); requireAdmin();
-      if (!['manual_approval', 'moving_out_mode', 'moving_out_message'].includes(key)) fail('Unknown setting.');
+      if (!['manual_approval', 'moving_out_mode', 'moving_out_message', 'listing_plans', 'payment_account'].includes(key)) fail('Unknown setting.');
       S.settings[key] = value; log('setting_changed', 'setting', key, JSON.stringify(value)); persist();
     },
 

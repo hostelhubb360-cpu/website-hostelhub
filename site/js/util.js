@@ -95,6 +95,7 @@
   ];
   const LISTING_STATUS = {
     pending: { en: 'Waiting for approval', tone: 'wait' },
+    payment: { en: 'Approved — pay to publish', tone: 'warn' },
     live: { en: 'Live', tone: 'ok' },
     changes: { en: 'Changes needed', tone: 'warn' },
     rejected: { en: 'Rejected', tone: 'bad' },
@@ -169,6 +170,15 @@
   const daysLeft = (d) => Math.ceil((new Date(d).getTime() - Date.now()) / 86400000);
   const isExpired = (l) => l.status === 'live' && l.expires_at && new Date(l.expires_at) < new Date();
   const displayStatus = (l) => (isExpired(l) ? 'expired' : l.status);
+  const PAID_TYPES = ['sell', 'exchange'];
+  const isPaidType = (l) => !!l && PAID_TYPES.includes(l.type);
+  const DEFAULT_PLANS = [{ days: 7, price: 150 }, { days: 14, price: 250 }];
+  const PAYMENT_STATUS = {
+    submitted: { en: 'Waiting for the team to check', tone: 'wait' },
+    confirmed: { en: 'Confirmed', tone: 'ok' },
+    rejected: { en: 'Not confirmed', tone: 'bad' },
+    refunded: { en: 'Refunded', tone: 'muted' }
+  };
 
   function rating(p) {
     if (!p || !p.rating_count) return null;
@@ -244,7 +254,7 @@
     const parts = (path || 'home').split('/').filter(Boolean);
     let first = parts[0] || 'home';
     let arg = null;
-    const m = first.match(/^(item|seller|chat|edit|wanted)-(.+)$/);
+    const m = first.match(/^(item|seller|chat|edit|wanted|pay)-(.+)$/);
     if (m) { first = m[1]; arg = decodeURIComponent(m[2]); }
     return { name: first, arg, sub: parts[1] || null, query, path: path || 'home' };
   }
@@ -260,7 +270,7 @@
     CATEGORIES, TYPES, CONDITIONS, AREAS, OFF_CAMPUS_AREAS, PICKUP_POINTS, HOSTELS, SCHOOLS, DEFAULT_DOMAINS,
     REPORT_REASONS, RUBRIC, HELP_DESKS, LISTING_STATUS, REQUEST_STATUS, STUDENT_STATUS,
     byId, label, lang, emailDomain, emailRule, passwordOk, normPhone, phoneOk,
-    pkr, priceLabel, fmtDate, timeAgo, daysLeft, isExpired, displayStatus, rating, sellerBadges, initials,
+    pkr, priceLabel, fmtDate, timeAgo, daysLeft, isExpired, displayStatus, PAID_TYPES, isPaidType, DEFAULT_PLANS, PAYMENT_STATUS, rating, sellerBadges, initials,
     shrinkImage, uid, sleep, clamp, debounce, toCSV, download, parseHash, buildQuery
   });
 })();

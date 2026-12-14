@@ -255,7 +255,7 @@
     if (own) {
       action = html`<div class="notice">${raw(icon('info'))}<div><p class="mt0"><strong>This is your listing.</strong> Status: ${HH.statusBadge(HH.LISTING_STATUS, ds)}</p>
         ${l.admin_note ? html`<p><em>Team note:</em> ${l.admin_note}</p>` : ''}
-        <div class="row"><a class="btn btn-sm" href="#edit-${l.id}">${raw(icon('edit'))}Edit</a><a class="btn btn-sm btn-ghost" href="#account/listings">Manage</a></div></div></div>`;
+        <div class="row">${l.status === 'payment' ? html`<a class="btn btn-sm" href="#pay-${l.id}">${raw(icon('tag'))}Pay to publish</a>` : ''}<a class="btn btn-sm ${l.status === 'payment' ? 'btn-ghost' : ''}" href="#edit-${l.id}">${raw(icon('edit'))}Edit</a><a class="btn btn-sm btn-ghost" href="#account/listings">Manage</a></div></div></div>`;
     } else if (ds !== 'live') {
       action = html`<div class="notice">${raw(icon('info'))}<p>This item is ${HH.LISTING_STATUS[ds].en.toLowerCase()}.</p></div>`;
     } else if (openReq) {

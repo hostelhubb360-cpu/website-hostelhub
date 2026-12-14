@@ -9,7 +9,7 @@
     home: {}, browse: {}, item: {}, seller: {}, how: {}, donate: {}, wanted: {},
     terms: {}, privacy: {}, prohibited: {}, safety: {},
     join: {}, verify: {}, 'sign-in': {}, 'team-sign-in': {}, forgot: {}, reset: {},
-    sell: { auth: 'user' }, edit: { auth: 'user' }, 'moving-out': { auth: 'user' }, account: { auth: 'user' }, chat: { auth: 'user' },
+    sell: { auth: 'user' }, edit: { auth: 'user' }, pay: { auth: 'user' }, 'moving-out': { auth: 'user' }, account: { auth: 'user' }, chat: { auth: 'user' },
     team: { auth: 'admin' }
   };
 

@@ -282,7 +282,8 @@
     install: 'M12 3v12M7 10l5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4',
     list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
     info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01',
-    send: 'M4 12l16-8-6 16-2.5-6.5z'
+    send: 'M4 12l16-8-6 16-2.5-6.5z',
+    copy: 'M9 9h11v11H9zM15 9V4H4v11h5'
   };
   function icon(name, cls) {
     const d = P[name] || P.info;

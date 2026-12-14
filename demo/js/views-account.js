@@ -61,7 +61,8 @@
             <div class="input-group"><span class="addon">PKR</span><input class="input" id="s-price" name="price" type="number" inputmode="numeric" min="1" max="1000000" step="50" value="${d.price || ''}" placeholder="e.g. 2500"></div>
             <div class="suggest" id="s-suggest" hidden aria-live="polite"></div></div>
           <div class="field" data-for="exchange"><label for="s-ex">What do you want in return? <span class="req" aria-hidden="true">*</span></label><input class="input" id="s-ex" name="exchange_for" maxlength="200" value="${d.exchange_for || ''}" placeholder="e.g. A desk lamp or a calculator"></div>
-          <div class="notice" data-for="donate">${raw(icon('gift'))}<p class="mt0">Free for any NUST student. You choose who gets it from the requests you receive.</p></div></section>
+          <div class="notice" data-for="donate">${raw(icon('gift'))}<p class="mt0">Free for any NUST student. You choose who gets it from the requests you receive. Free listings cost nothing to post.</p></div>
+          <div class="notice" id="s-fee" ${d.type === 'donate' ? raw('hidden') : ''}>${raw(icon('tag'))}<p class="mt0"><strong>Listing fee:</strong> ${feeText()}. You pay <strong>only after the team approves</strong> your listing, and it goes live as soon as your payment is confirmed.</p></div></section>
 
         <section class="sell-step"><h2 class="sell-step-h"><span class="step-no">4</span>Where to meet</h2>
           <div class="form-grid">
@@ -82,6 +83,7 @@
     const showType = () => {
       const tp = form.querySelector('[name="type"]:checked').value;
       $$('[data-for]', form).forEach((el) => { el.hidden = el.dataset.for !== tp; });
+      $('#s-fee').hidden = tp === 'donate';
       $('#s-step3').textContent = tp === 'sell' ? 'Your price' : tp === 'exchange' ? 'What you want in return' : 'Free item';
       suggest();
     };
@@ -155,6 +157,104 @@
     return (editId ? 'Edit listing' : t('listItem')) + ' — Hostel Hub360';
   }
   V.sell = sellView;
+
+  const plans = () => (Array.isArray(state.settings.listing_plans) && state.settings.listing_plans.length ? state.settings.listing_plans : HH.DEFAULT_PLANS);
+  function feeText() { return plans().map((p) => HH.pkr(p.price) + ' for ' + p.days + ' days').join(' or '); }
+
+  // ================================================================ PAY TO PUBLISH
+  V.pay = async function (route, main) {
+    const me = state.me;
+    const l = await api().getListing(route.arg);
+    if (!l || l.seller_id !== me.id) return V.notFound(route, main, 'Listing not found');
+    const head = (title, lead) => html`<div class="page-head"><div class="wrap"><p class="eyebrow">Pay to publish</p><h1 class="h1">${title}</h1>${lead ? html`<p class="lead" style="margin-top:14px">${lead}</p>` : ''}</div></div>`;
+    if (!HH.isPaidType(l)) {
+      main.innerHTML = html`${head('This listing is free')}<div class="wrap section">${HH.empty('Nothing to pay', 'Give-away-free listings are free to post.', html`<a class="btn" href="#account/listings">My listings</a>`, 'gift')}</div>`.toString();
+      return 'Pay — Hostel Hub360';
+    }
+    const pays = await api().myPayments(l.id);
+    const open = pays.find((p) => p.status === 'submitted');
+    const last = pays[0];
+    const acct = state.settings.payment_account || { method: 'SadaPay', number: '03008727444', name: 'Umar Alvi' };
+    const extending = l.status === 'live';
+    const summary = html`<div class="pay-item">${HH.thumb(l)}<div><strong>${l.title}</strong><div class="small muted">${HH.priceLabel(l)} · ${HH.statusBadge(HH.LISTING_STATUS, HH.displayStatus(l))}</div>
+      ${extending && l.expires_at ? html`<div class="small muted">Shows until ${HH.fmtDate(l.expires_at)}. Paying again adds days to the end.</div>` : ''}</div></div>`;
+    const history = pays.length ? html`<section class="sell-step"><h2 class="sell-step-h">Your payments for this listing</h2><div class="rows">${pays.map((p) => html`<div class="panel-flat spread">
+        <div><strong>${HH.pkr(p.amount)}</strong> · ${p.days} days <span class="small muted">· ${HH.timeAgo(p.created_at)}</span>${p.admin_note ? html`<div class="small"><em>Team note:</em> ${p.admin_note}</div>` : ''}</div>
+        ${HH.statusBadge(HH.PAYMENT_STATUS, p.status)}</div>`)}</div></section>` : '';
+
+    if (!['payment', 'live'].includes(l.status)) {
+      main.innerHTML = html`${head('Not ready for payment yet', 'You pay only after the team approves your listing.')}
+        <div class="wrap section" style="padding-top:28px;max-width:820px">${summary}
+          <div class="notice" style="margin-top:18px">${raw(icon('info'))}<p class="mt0">This listing is <strong>${HH.LISTING_STATUS[HH.displayStatus(l)].en.toLowerCase()}</strong>. We will tell you when it is approved and ready for payment.</p></div>
+          <p style="margin-top:18px"><a class="btn btn-ghost" href="#account/listings">My listings</a></p>${history}</div>`.toString();
+      return 'Pay — Hostel Hub360';
+    }
+    if (open) {
+      main.innerHTML = html`${head('Payment sent', 'The team will check it and put your listing online.')}
+        <div class="wrap section" style="padding-top:28px;max-width:820px">${summary}
+          <div class="notice notice-ok" style="margin-top:18px">${raw(icon('check'))}<p class="mt0">You sent <strong>${HH.pkr(open.amount)}</strong> for <strong>${open.days} days</strong> ${HH.timeAgo(open.created_at)}. The days start counting when the team confirms your payment.</p></div>
+          <p style="margin-top:18px"><a class="btn btn-ghost" href="#account/listings">My listings</a></p>${history}</div>`.toString();
+      return 'Payment sent — Hostel Hub360';
+    }
+
+    const ps = plans();
+    main.innerHTML = html`${head(extending ? 'Extend your listing' : 'Approved! Pay to publish', extending ? 'Add 7 or 14 more days. Your listing stays live meanwhile.' : 'Your listing passed the team check. Pay the listing fee and it goes live as soon as we confirm.')}
+      <div class="wrap section" style="padding-top:28px"><form class="form" id="pay-form" novalidate style="max-width:820px">
+        ${summary}
+        ${last && last.status === 'rejected' ? html`<div class="notice notice-warn">${raw(icon('info'))}<p class="mt0"><strong>Your last payment was not confirmed.</strong> ${last.admin_note || ''}</p></div>` : ''}
+        <section class="sell-step"><h2 class="sell-step-h"><span class="step-no">1</span>Choose how long</h2>
+          <fieldset class="choice-cards plan-cards"><legend class="sr-only">Plan</legend>
+          ${ps.map((p, i) => html`<label class="choice-card"><input type="radio" name="days" value="${p.days}" ${i === 0 ? raw('checked') : ''}>
+            <span class="choice-text"><strong class="plan-price">${HH.pkr(p.price)}</strong><span>${p.days} days online · 24×7</span></span></label>`)}</fieldset></section>
+        <section class="sell-step"><h2 class="sell-step-h"><span class="step-no">2</span>Send the money</h2>
+          <div class="pay-account">
+            <div><span class="small muted">Send exactly</span><strong class="pay-amount" id="pay-amount">${HH.pkr(ps[0].price)}</strong></div>
+            <div><span class="small muted">${acct.method}</span><strong class="pay-number">${acct.number}</strong>
+              <button class="btn btn-sm btn-ghost" type="button" id="copy-num">${raw(icon('copy'))}Copy number</button></div>
+            <div><span class="small muted">Account name</span><strong>${acct.name}</strong></div>
+          </div>
+          <p class="small muted" style="margin:0">Use any bank app, SadaPay, JazzCash or Easypaisa. Take a screenshot of the "payment successful" screen.</p></section>
+        <section class="sell-step"><h2 class="sell-step-h"><span class="step-no">3</span>Upload proof</h2>
+          <div class="field"><span class="label" id="pf-l">Payment screenshot <span class="req" aria-hidden="true">*</span></span>
+            <div class="photo-picker" id="pf-pick" role="group" aria-labelledby="pf-l"></div>
+            <span class="hint">Only you and the Hostel Hub360 team can see it.</span></div>
+          <div class="field"><label for="pf-txn">Transaction ID <span class="muted">(optional)</span></label><input class="input" id="pf-txn" name="txn" maxlength="64" placeholder="e.g. 1234567890" autocomplete="off"></div></section>
+        <p class="form-error" aria-live="assertive"></p>
+        <div class="form-actions"><button class="btn" type="submit">${raw(icon('send'))}Send payment for checking</button><a class="btn btn-ghost" href="#account/listings">Later</a></div>
+        ${history}
+      </form></div>`;
+    const form = $('#pay-form');
+    let proof = null;
+    const draw = () => {
+      $('#pf-pick').innerHTML = proof
+        ? html`<div class="photo-slot"><img src="${proof.dataUrl}" alt="Payment screenshot"><button class="icon-btn" type="button" id="pf-rm" aria-label="Remove screenshot">${raw(icon('close'))}</button></div>`.toString()
+        : `<div class="photo-slot"><label class="photo-add">${icon('upload')}<span>Add screenshot</span><input type="file" accept="image/*" aria-label="Add payment screenshot"></label></div>`;
+    };
+    draw();
+    $('#pf-pick').addEventListener('change', async (e) => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      try { proof = await HH.shrinkImage(f, 1600, 0.85); } catch (err) { HH.toast(err.message, 'bad'); }
+      draw();
+    });
+    $('#pf-pick').addEventListener('click', (e) => { if (e.target.closest('#pf-rm')) { proof = null; draw(); } });
+    form.addEventListener('change', (e) => {
+      if (e.target.name === 'days') { const p = ps.find((x) => String(x.days) === e.target.value); $('#pay-amount').textContent = HH.pkr(p.price); }
+    });
+    $('#copy-num').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(acct.number); HH.toast('Number copied.', 'ok'); } catch (e) { HH.toast(acct.number, 'ok'); }
+    });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault(); HH.clearErrors(form);
+      if (!proof) { HH.formError(form, 'Please add a screenshot of your payment.'); $('#pf-pick input') && $('#pf-pick input').focus(); return; }
+      const days = form.querySelector('[name="days"]:checked').value;
+      try {
+        await HH.busy(form.querySelector('[type="submit"]'), () => api().submitPayment(l.id, days, proof, form.txn.value.trim()));
+        HH.toast('Payment sent. The team will check it soon.', 'ok');
+        location.hash = '#account/listings';
+      } catch (ex) { HH.formError(form, ex.message); }
+    });
+    return (extending ? 'Extend listing' : 'Pay to publish') + ' — Hostel Hub360';
+  };
   V.edit = sellView;
 
   // ================================================================ MOVING OUT (bulk)
@@ -248,21 +348,28 @@
 
   const TAB_VIEWS = {
     async listings(body) {
-      const ls = await api().myListings();
+      const [ls, pays] = await Promise.all([api().myListings(), api().myPayments().catch(() => [])]);
+      const openPay = (id) => pays.find((p) => p.listing_id === id && p.status === 'submitted');
       if (!ls.length) { body.innerHTML = HH.empty('No listings yet', 'Sell, exchange or donate something you no longer need.', html`<a class="btn" href="#sell">${t('listItem')}</a>`, 'box').toString(); return; }
       body.innerHTML = html`<div class="rows">${ls.map((l) => {
         const ds = HH.displayStatus(l);
-        const soon = l.status === 'live' && HH.daysLeft(l.expires_at) <= 14;
+        const paid = HH.isPaidType(l);
+        const soon = l.status === 'live' && HH.daysLeft(l.expires_at) <= (paid ? 2 : 14);
+        const op = openPay(l.id);
         return html`<article class="row-card">${HH.thumb(l)}
           <div style="min-width:0"><a class="title" href="#item-${l.id}">${l.title}</a>
             <div class="row small" style="gap:8px;margin-top:6px">${HH.statusBadge(HH.LISTING_STATUS, ds)}<span>${HH.priceLabel(l)}</span>${l.reserved ? html`<span class="badge badge-dark">${t('reserved')}</span>` : ''}${l.score != null ? html`<span class="badge badge-verified">${raw(icon('shieldCheck'))}${Number(l.score).toFixed(1)}</span>` : ''}${l.request_count ? html`<a href="#account/received" class="badge">${l.request_count} open request${l.request_count > 1 ? 's' : ''}</a>` : ''}</div>
             <p class="small muted" style="margin:6px 0 0">${l.status === 'live' ? (ds === 'expired' ? 'Hidden since ' + HH.fmtDate(l.expires_at) : 'Shows until ' + HH.fmtDate(l.expires_at) + ' (' + HH.daysLeft(l.expires_at) + ' days)') : 'Created ' + HH.fmtDate(l.created_at)}${l.inspection_requested && !l.inspected_at ? ' · inspection requested' : ''}</p>
             ${l.admin_note && ['changes', 'rejected', 'removed'].includes(l.status) ? html`<p class="note"><strong>Team note:</strong> ${l.admin_note}</p>` : ''}
+            ${l.status === 'payment' && !op ? html`<p class="note"><strong>Approved!</strong> Pay ${feeText()} to put it online.</p>` : ''}
+            ${op ? html`<p class="note">Payment of ${HH.pkr(op.amount)} sent — the team will confirm it soon.</p>` : ''}
           </div>
           <div class="actions">
-            ${['live', 'pending', 'changes', 'rejected'].includes(l.status) ? html`<a class="btn btn-sm ${l.status === 'changes' ? '' : 'btn-ghost'}" href="#edit-${l.id}">${raw(icon('edit'))}${l.status === 'changes' ? 'Fix and resubmit' : l.status === 'rejected' ? 'Edit and resubmit' : 'Edit'}</a>` : ''}
+            ${l.status === 'payment' && !op ? html`<a class="btn btn-sm" href="#pay-${l.id}">${raw(icon('tag'))}Pay to publish</a>` : ''}
+            ${['live', 'pending', 'changes', 'rejected', 'payment'].includes(l.status) ? html`<a class="btn btn-sm ${l.status === 'changes' ? '' : 'btn-ghost'}" href="#edit-${l.id}">${raw(icon('edit'))}${l.status === 'changes' ? 'Fix and resubmit' : l.status === 'rejected' ? 'Edit and resubmit' : 'Edit'}</a>` : ''}
             ${l.status === 'live' && ds !== 'expired' ? html`<button class="btn btn-sm btn-ghost" type="button" data-reserve="${l.id}" data-on="${!l.reserved}">${l.reserved ? 'Unmark reserved' : 'Mark as reserved'}</button>` : ''}
-            ${ds === 'expired' || soon ? html`<button class="btn btn-sm" type="button" data-renew="${l.id}">${raw(icon('refresh'))}Renew 60 days</button>` : ''}
+            ${(ds === 'expired' || soon) && !paid ? html`<button class="btn btn-sm" type="button" data-renew="${l.id}">${raw(icon('refresh'))}Renew 60 days</button>` : ''}
+            ${(ds === 'expired' || soon) && paid && !op ? html`<a class="btn btn-sm" href="#pay-${l.id}">${raw(icon('refresh'))}Extend (pay again)</a>` : ''}
             ${l.status !== 'done' ? html`<button class="btn btn-sm btn-danger btn-ghost" type="button" data-del="${l.id}" data-title="${l.title}">${raw(icon('trash'))}Delete</button>` : ''}
           </div></article>`;
       })}</div>`.toString();

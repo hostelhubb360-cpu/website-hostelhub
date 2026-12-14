@@ -742,3 +742,16 @@ html[dir="rtl"] .marquee-track { animation-name: marquee-rtl; }
 .pv-nav { position: absolute; top: calc(50% - 40px); background: var(--paper); box-shadow: var(--shadow); }
 .pv-prev { left: 6px; } .pv-next { right: 6px; }
 .pv-open { color: var(--muted); }
+
+/* pay to publish */
+.pay-item { display: flex; gap: 14px; align-items: center; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
+.pay-item .thumb { width: 72px; height: 72px; flex: none; }
+.plan-cards { grid-template-columns: repeat(2, 1fr); }
+.plan-price { font: 850 26px/1 var(--head); font-stretch: 115%; }
+.pay-account { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.pay-account > div { display: grid; gap: 4px; align-content: start; padding: 14px; border-radius: var(--radius); background: var(--sand); }
+.pay-account strong { font-size: 18px; overflow-wrap: anywhere; }
+.pay-account .pay-amount, .pay-account .pay-number { font: 850 22px/1.1 var(--head); font-stretch: 110%; letter-spacing: .01em; }
+.pay-account .btn { justify-self: start; margin-top: 4px; }
+@media (max-width: 700px) { .pay-account { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .plan-cards { grid-template-columns: 1fr 1fr; } .plan-cards .choice-card { flex-direction: column; align-items: flex-start; } }
