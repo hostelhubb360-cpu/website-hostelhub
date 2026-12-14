@@ -159,7 +159,7 @@
         ${list.length ? html`${s === 'pending' ? html`<div class="bulkbar"><label class="check" style="font-size:14px"><input type="checkbox" data-select-all> Select all</label><span data-count class="muted"></span>
           <button class="btn btn-sm btn-ok" type="button" data-bulk="live">Approve selected</button></div>` : ''}
         <div class="rows">${list.map((l) => html`<article class="row-card ${s === 'pending' ? 'has-check' : ''}">
-          ${s === 'pending' ? html`<input type="checkbox" class="sel" value="${l.id}" aria-label="Select ${l.title}">` : ''}${HH.thumb(l)}
+          ${s === 'pending' ? html`<input type="checkbox" class="sel" value="${l.id}" aria-label="Select ${l.title}">` : ''}${l.photos.length ? html`<button class="thumb-btn" type="button" data-view-photos="${l.id}" aria-label="View ${l.photos.length} photo(s) of ${l.title}">${HH.thumb(l)}<span class="thumb-zoom" aria-hidden="true">${raw(icon('search'))}${l.photos.length > 1 ? ' ' + l.photos.length : ''}</span></button>` : HH.thumb(l)}
           <div style="min-width:0"><a class="title" href="#item-${l.id}">${l.title}</a> <span class="small muted">#${l.id}</span>
             <div class="row small" style="gap:8px;margin-top:6px">${HH.statusBadge(HH.LISTING_STATUS, ds(l))}<span>${HH.priceLabel(l)}</span><span>${catName(l.category)}</span><span>${HH.label(HH.CONDITIONS, l.condition)}</span>${l.is_bundle ? html`<span class="badge">Bundle ×${l.bundle_items.length}</span>` : ''}${l.inspection_requested && !l.inspected_at ? html`<span class="badge badge-warn">Inspection requested</span>` : ''}${l.score != null ? html`<span class="badge badge-verified">${Number(l.score).toFixed(1)}/10</span>` : ''}</div>
             <p class="small" style="margin:6px 0 0">${l.seller ? html`<a href="#seller-${l.seller_id}">${l.seller.full_name}</a> · ${l.seller.school}` : 'Unknown seller'}${l.seller_email ? ' · ' + l.seller_email : ''} · ${HH.timeAgo(l.created_at)} · ${l.photos.length} photo(s) · ${l.area} · ${l.pickup_point}</p>
@@ -167,6 +167,7 @@
             ${l.type === 'exchange' ? html`<p class="small" style="margin:6px 0 0">Wants: ${l.exchange_for}</p>` : ''}
             ${l.admin_note ? html`<p class="note">Note: ${l.admin_note}</p>` : ''}</div>
           <div class="actions">
+            <a class="btn btn-sm btn-ghost" href="#item-${l.id}">${raw(icon('eye'))}View full listing</a>
             ${['pending', 'changes', 'rejected', 'removed'].includes(l.status) ? html`<button class="btn btn-sm btn-ok" type="button" data-ls="live" data-id="${l.id}">Approve</button>` : ''}
             ${['pending', 'live'].includes(l.status) ? html`<button class="btn btn-sm btn-ghost" type="button" data-ls="changes" data-id="${l.id}">Ask for changes</button>` : ''}
             ${l.status === 'pending' ? html`<button class="btn btn-sm btn-ghost" type="button" data-ls="rejected" data-id="${l.id}">Reject</button>` : ''}
@@ -175,6 +176,11 @@
           </div></article>`)}</div>` : HH.empty('Nothing here', s === 'pending' ? 'All listings are reviewed. Nice work!' : '', '', 'box')}`.toString();
       const ids = selection(body);
       $('#ls-export').addEventListener('click', () => EXPORTS.listings());
+      body.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-view-photos]'); if (!b) return;
+        const l = all.find((x) => String(x.id) === b.dataset.viewPhotos);
+        if (l) HH.photoViewer(l.photos, 0, l.title);
+      });
       const setStatus = async (list, status, btn) => {
         let note = null;
         if (status !== 'live') {

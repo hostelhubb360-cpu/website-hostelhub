@@ -271,7 +271,7 @@
       <nav class="crumbs" aria-label="Breadcrumb" style="padding-top:22px"><a href="#home">Home</a><span>/</span><a href="#browse?cat=${l.category}">${catName(l.category)}</a><span>/</span><span aria-current="page">${l.title}</span></nav>
       <div class="item-layout">
         <div>
-          <div class="gallery-main" id="g-main">${photos.length ? html`<img src="${photos[0]}" alt="Photo 1 of ${l.title}">` : raw(HH.art.listingArt(l))}</div>
+          <div class="gallery-main" id="g-main">${photos.length ? html`<button class="gallery-zoom" type="button" id="g-zoom" aria-label="View photo full size"><img src="${photos[0]}" alt="Photo 1 of ${l.title}"><span class="zoom-hint" aria-hidden="true">${raw(icon('search'))} Tap to enlarge</span></button>` : raw(HH.art.listingArt(l))}</div>
           ${photos.length > 1 ? html`<div class="thumbs" role="group" aria-label="Photos">${photos.map((p, i) => html`<button type="button" data-photo="${i}" aria-current="${i === 0}" aria-label="Show photo ${i + 1}"><img src="${p}" alt=""></button>`)}</div>` : ''}
           ${l.description ? html`<div style="margin-top:28px"><h2 class="h4" style="margin-bottom:10px">Description</h2><p class="break" style="white-space:pre-line">${l.description}</p></div>` : ''}
           ${l.is_bundle ? html`<div style="margin-top:22px"><h2 class="h4" style="margin-bottom:10px">${t('bundleOf', { n: l.bundle_items.length })}</h2><ul class="bundle-list">${l.bundle_items.map((b) => html`<li>${b}</li>`)}</ul></div>` : ''}
@@ -307,9 +307,12 @@
     </div>`;
     $$('.tiny-ic', main).forEach((i) => { i.style.display = 'inline'; i.style.verticalAlign = '-4px'; i.setAttribute('width', 16); });
 
+    let cur = 0;
+    const zoom = $('#g-zoom');
+    if (zoom) zoom.addEventListener('click', () => HH.photoViewer(photos, cur, l.title));
     $$('[data-photo]', main).forEach((b) => b.addEventListener('click', () => {
-      const i = Number(b.dataset.photo);
-      $('#g-main').innerHTML = `<img src="${HH.esc(photos[i])}" alt="Photo ${i + 1} of ${HH.esc(l.title)}">`;
+      const i = Number(b.dataset.photo); cur = i;
+      const img = $('#g-zoom img'); img.src = photos[i]; img.alt = 'Photo ' + (i + 1) + ' of ' + l.title;
       $$('[data-photo]', main).forEach((x) => x.setAttribute('aria-current', String(x === b)));
     }));
     $('#share-btn').addEventListener('click', async () => {

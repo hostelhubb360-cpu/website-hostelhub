@@ -53,6 +53,39 @@
       if (first) first.focus();
     });
   }
+  // ---------- full-size photo viewer ----------
+  function photoViewer(photos, start, title) {
+    photos = (photos || []).filter(Boolean);
+    if (!photos.length) return;
+    let i = Math.min(Math.max(0, start || 0), photos.length - 1);
+    const many = photos.length > 1;
+    modal({
+      title: title || 'Photos', wide: true,
+      body: `<div class="pv"><img class="pv-img" alt="">
+        ${many ? `<button class="icon-btn pv-nav pv-prev" type="button" data-pv="-1" aria-label="Previous photo">${icon('arrowL')}</button>
+        <button class="icon-btn pv-nav pv-next" type="button" data-pv="1" aria-label="Next photo">${icon('arrowR')}</button>` : ''}
+        <p class="pv-count small muted" aria-live="polite"></p>
+        <a class="pv-open small" target="_blank" rel="noopener">Open original in a new tab</a></div>`,
+      onMount(d) {
+        const show = () => {
+          const img = d.querySelector('.pv-img');
+          img.src = photos[i];
+          img.alt = 'Photo ' + (i + 1) + ' of ' + photos.length + (title ? ' — ' + title : '');
+          d.querySelector('.pv-count').textContent = many ? 'Photo ' + (i + 1) + ' of ' + photos.length : '';
+          d.querySelector('.pv-open').href = photos[i];
+        };
+        const go = (n) => { i = (i + n + photos.length) % photos.length; show(); };
+        d.addEventListener('click', (e) => { const b = e.target.closest('[data-pv]'); if (b) go(Number(b.dataset.pv)); });
+        d.addEventListener('keydown', (e) => {
+          if (!many) return;
+          if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+          if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+        });
+        show();
+        const f = d.querySelector('.pv-next') || d.querySelector('[data-close]'); if (f) f.focus();
+      }
+    });
+  }
   function confirmDialog(title, text, okLabel, danger) {
     return modal({
       title, body: `<p class="mt0">${esc(text)}</p>`,
@@ -331,6 +364,7 @@
   }
 
   Object.assign(HH, {
+    photoViewer,
     $, $$, toast, errorToast, busy, modal, confirmDialog, promptDialog, statusBadge, verifiedBadge, stars, ratingLine,
     sellerBadgesHtml, typeTag, media, card, skeletonCards, empty, thumb, safetyBox, avatar, sellerCard, rubricBars,
     formData, fieldError, clearErrors, formError, focusFirstError, options, renderHeader, openDrawer, closeDrawer,
