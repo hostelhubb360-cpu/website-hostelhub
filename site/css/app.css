@@ -699,3 +699,30 @@ html[dir="rtl"] .marquee-track { animation-name: marquee-rtl; }
 @media print {
   .site-header, .site-footer, .demo-bar, .announce, .toasts { display: none !important; }
 }
+
+/* listing form: simple numbered steps */
+.sell-step { display: grid; gap: 16px; padding: 22px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
+.sell-step-h { display: flex; align-items: center; gap: 12px; margin: 0; font: 800 15px/1.2 var(--head); font-stretch: 115%; text-transform: uppercase; letter-spacing: .02em; }
+.step-no { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 50%; background: var(--ink); color: var(--bg); font-size: 14px; }
+.choice-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; border: 0; padding: 0; margin: 0; min-width: 0; }
+.choice-card { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 1.5px solid var(--line); border-radius: var(--radius); cursor: pointer; background: var(--bg); transition: border-color .15s, background .15s; }
+.choice-card:hover { border-color: var(--ink); }
+.choice-card input { position: absolute; opacity: 0; inset: 0; cursor: pointer; margin: 0; }
+.choice-card:has(input:checked) { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+.choice-card:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.choice-icon svg { width: 26px; height: 26px; }
+.choice-text { display: grid; gap: 2px; }
+.choice-text strong { font-size: 16px; }
+.choice-text span { font-size: 13px; opacity: .75; }
+.sell-more { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 22px; background: var(--paper); }
+.sell-more summary { cursor: pointer; font-weight: 700; padding: 4px 0; }
+.sell-more[open] summary { margin-bottom: 12px; }
+.sell-more .check + .check { margin-top: 12px; }
+@media (max-width: 560px) {
+  .sell-step { padding: 16px; }
+  .choice-cards { grid-template-columns: 1fr; gap: 8px; }
+  .choice-card { flex-direction: row; align-items: center; padding: 12px 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .choice-card { transition: none; } }
+
+[hidden] { display: none !important; }

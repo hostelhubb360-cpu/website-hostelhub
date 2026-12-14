@@ -32,37 +32,48 @@
     if (q.title) d.title = q.title;
     let keep = (d.photos || []).slice();
     let added = []; // {blob, dataUrl}
-    const typeLabel = { sell: 'Sell', exchange: 'Exchange', donate: 'Donate' };
+    const typeLabel = { sell: 'Sell', exchange: 'Exchange', donate: 'Give away free' };
+    const typeHint = { sell: 'Get money for it', exchange: 'Swap it for something', donate: 'Help another student' };
     main.innerHTML = html`<div class="page-head"><div class="wrap"><p class="eyebrow">${editId ? 'Edit listing' : 'New listing'}</p>
         <h1 class="h1">${editId ? 'Edit your item' : t('listItem')}</h1>
-        <p class="lead" style="margin-top:14px">${editId && l.status === 'live' ? 'Saving changes sends the listing back to the team for approval. It is hidden until approved again.' : 'Every listing is checked by the team before it goes live, usually within a day.'}</p></div></div>
+        <p class="lead" style="margin-top:14px">${editId && l.status === 'live' ? 'Saving changes sends the listing back to the team for approval. It is hidden until approved again.' : 'Four quick steps. One item per listing.'}</p></div></div>
       <div class="wrap section" style="padding-top:28px"><form class="form" id="sell-form" novalidate style="max-width:820px">
         ${l && l.admin_note ? html`<div class="notice notice-warn">${raw(icon('info'))}<p class="mt0"><strong>Team note:</strong> ${l.admin_note}</p></div>` : ''}
-        <fieldset><legend>What do you want to do? <span class="req" aria-hidden="true">*</span></legend>
-          <div class="segmented">${['sell', 'exchange', 'donate'].map((tp) => html`<label><input type="radio" name="type" value="${tp}" ${d.type === tp ? raw('checked') : ''}><span>${raw(icon(tp === 'sell' ? 'tag' : tp === 'exchange' ? 'swap' : 'gift'))} ${typeLabel[tp]}</span></label>`)}</div></fieldset>
-        <div class="field"><label for="s-title">Title <span class="req" aria-hidden="true">*</span></label><input class="input" id="s-title" name="title" maxlength="90" required value="${d.title}" placeholder="e.g. Single foam mattress with cover"></div>
-        <div class="form-grid">
-          <div class="field"><label for="s-cat">${t('category')} <span class="req" aria-hidden="true">*</span></label><select class="input" id="s-cat" name="category">${HH.options(HH.CATEGORIES, d.category)}</select></div>
-          <div class="field"><label for="s-cond">${t('condition')} <span class="req" aria-hidden="true">*</span></label><select class="input" id="s-cond" name="condition">${HH.options(HH.CONDITIONS, d.condition)}</select></div>
-        </div>
-        <div class="field" data-for="sell"><label for="s-price">Price <span class="req" aria-hidden="true">*</span></label>
-          <div class="input-group"><span class="addon">PKR</span><input class="input" id="s-price" name="price" type="number" inputmode="numeric" min="1" max="1000000" step="50" value="${d.price || ''}"></div>
-          <div class="suggest" id="s-suggest" hidden aria-live="polite"></div></div>
-        <div class="field" data-for="exchange"><label for="s-ex">What do you want in exchange? <span class="req" aria-hidden="true">*</span></label><input class="input" id="s-ex" name="exchange_for" maxlength="200" value="${d.exchange_for || ''}" placeholder="e.g. A desk lamp or a scientific calculator"></div>
-        <label class="check"><input type="checkbox" name="is_bundle" ${d.is_bundle ? raw('checked') : ''}> <span><strong>This is a bundle</strong> — several items together at one price (e.g. mattress + cooler + kettle)</span></label>
-        <div class="field" id="s-bundle" ${d.is_bundle ? '' : raw('hidden')}><span class="label">Items in the bundle (2–10)</span><div class="stack" id="s-bundle-list" style="--gap:8px"></div>
-          <button class="btn btn-ghost btn-sm" type="button" id="s-bundle-add" style="justify-self:start">${raw(icon('plus'))}Add item</button></div>
-        <div class="field"><label for="s-desc">Description</label><textarea class="input" id="s-desc" name="description" maxlength="2000" placeholder="Brand, size, age, any faults, what is included.">${d.description}</textarea></div>
-        <div class="field"><span class="label" id="s-ph-l">Photos (up to 4)</span>
-          <div class="photo-picker" id="s-photos" role="group" aria-labelledby="s-ph-l"></div>
-          <span class="hint">Photos are shrunk before upload. No photo? We show a drawing of the item instead.</span></div>
-        <div class="form-grid">
-          <div class="field"><label for="s-area">${t('area')} <span class="req" aria-hidden="true">*</span></label><select class="input" id="s-area" name="area">${HH.options(HH.AREAS, d.area)}</select></div>
-          <div class="field"><label for="s-pick">${t('pickup')} <span class="req" aria-hidden="true">*</span></label><select class="input" id="s-pick" name="pickup_point"><option value="">Choose a meeting place…</option>${HH.options(HH.PICKUP_POINTS, d.pickup_point)}</select></div>
-        </div>
-        <label class="check"><input type="checkbox" name="inspection_requested" ${d.inspection_requested ? raw('checked') : ''}> <span><strong>Request an inspection</strong> — bring the item to a help desk; the team scores and cleans it and adds a Verified &amp; Rated badge.</span></label>
-        <label class="check"><input type="checkbox" name="moving_out" ${d.moving_out ? raw('checked') : ''}> <span>Part of my semester-end move-out</span></label>
-        <div class="notice">${raw(icon('shield'))}<p class="small mt0">By listing you confirm the item is yours and is not on the <a href="#prohibited" target="_blank">prohibited-items list</a>.</p></div>
+        <section class="sell-step"><h2 class="sell-step-h"><span class="step-no">1</span>What do you want to do?</h2>
+          <fieldset class="choice-cards"><legend class="sr-only">Listing type</legend>
+          ${['sell', 'exchange', 'donate'].map((tp) => html`<label class="choice-card"><input type="radio" name="type" value="${tp}" ${d.type === tp ? raw('checked') : ''}>
+            <span class="choice-icon" aria-hidden="true">${raw(icon(tp === 'sell' ? 'tag' : tp === 'exchange' ? 'swap' : 'gift'))}</span>
+            <span class="choice-text"><strong>${typeLabel[tp]}</strong><span>${typeHint[tp]}</span></span></label>`)}</fieldset></section>
+
+        <section class="sell-step"><h2 class="sell-step-h"><span class="step-no">2</span>Show the item</h2>
+          <div class="field"><span class="label" id="s-ph-l">Photos <span class="muted">(up to 4, optional)</span></span>
+            <div class="photo-picker" id="s-photos" role="group" aria-labelledby="s-ph-l"></div>
+            <span class="hint">Clear photos get more requests. No photo? We show a drawing instead.</span></div>
+          <div class="field"><label for="s-title">Item name <span class="req" aria-hidden="true">*</span></label><input class="input" id="s-title" name="title" maxlength="90" required value="${d.title}" placeholder="e.g. Single foam mattress"></div>
+          <div class="form-grid">
+            <div class="field"><label for="s-cat">${t('category')} <span class="req" aria-hidden="true">*</span></label><select class="input" id="s-cat" name="category">${HH.options(HH.CATEGORIES, d.category)}</select></div>
+            <div class="field"><label for="s-cond">${t('condition')} <span class="req" aria-hidden="true">*</span></label><select class="input" id="s-cond" name="condition">${HH.options(HH.CONDITIONS, d.condition)}</select></div>
+          </div>
+          <div class="field"><label for="s-desc">Details <span class="muted">(optional)</span></label><textarea class="input" id="s-desc" name="description" maxlength="2000" rows="3" placeholder="Brand, size, how old it is, any faults.">${d.description}</textarea></div></section>
+
+        <section class="sell-step"><h2 class="sell-step-h"><span class="step-no">3</span><span id="s-step3">Your price</span></h2>
+          <div class="field" data-for="sell"><label for="s-price">Price <span class="req" aria-hidden="true">*</span></label>
+            <div class="input-group"><span class="addon">PKR</span><input class="input" id="s-price" name="price" type="number" inputmode="numeric" min="1" max="1000000" step="50" value="${d.price || ''}" placeholder="e.g. 2500"></div>
+            <div class="suggest" id="s-suggest" hidden aria-live="polite"></div></div>
+          <div class="field" data-for="exchange"><label for="s-ex">What do you want in return? <span class="req" aria-hidden="true">*</span></label><input class="input" id="s-ex" name="exchange_for" maxlength="200" value="${d.exchange_for || ''}" placeholder="e.g. A desk lamp or a calculator"></div>
+          <div class="notice" data-for="donate">${raw(icon('gift'))}<p class="mt0">Free for any NUST student. You choose who gets it from the requests you receive.</p></div></section>
+
+        <section class="sell-step"><h2 class="sell-step-h"><span class="step-no">4</span>Where to meet</h2>
+          <div class="form-grid">
+            <div class="field"><label for="s-area">${t('area')} <span class="req" aria-hidden="true">*</span></label><select class="input" id="s-area" name="area">${HH.options(HH.AREAS, d.area)}</select></div>
+            <div class="field"><label for="s-pick">Meeting place <span class="req" aria-hidden="true">*</span></label><select class="input" id="s-pick" name="pickup_point"><option value="">Choose a place…</option>${HH.options(HH.PICKUP_POINTS, d.pickup_point)}</select></div>
+          </div></section>
+
+        <details class="sell-more" ${d.inspection_requested ? raw('open') : ''}><summary>More options <span class="muted">(optional)</span></summary>
+          <label class="check"><input type="checkbox" name="inspection_requested" ${d.inspection_requested ? raw('checked') : ''}> <span><strong>Get it inspected</strong> — bring it to a help desk; the team checks and cleans it and adds a Verified &amp; Rated badge.</span></label>
+          <label class="check"><input type="checkbox" name="moving_out" ${d.moving_out ? raw('checked') : ''}> <span>I'm moving out at semester end</span></label></details>
+
+        <p class="small muted" style="margin:0">By listing you confirm the item is yours and is not on the <a href="#prohibited" target="_blank">prohibited-items list</a>. The team checks every listing before it goes live, usually within a day.</p>
         <p class="form-error" aria-live="assertive"></p>
         <div class="form-actions"><button class="btn" type="submit">${raw(icon('send'))}${editId ? 'Save and send for approval' : 'Send for approval'}</button><a class="btn btn-ghost" href="${editId ? '#account/listings' : '#home'}">Cancel</a></div>
       </form></div>`;
@@ -71,18 +82,9 @@
     const showType = () => {
       const tp = form.querySelector('[name="type"]:checked').value;
       $$('[data-for]', form).forEach((el) => { el.hidden = el.dataset.for !== tp; });
+      $('#s-step3').textContent = tp === 'sell' ? 'Your price' : tp === 'exchange' ? 'What you want in return' : 'Free item';
       suggest();
     };
-    const bundleList = $('#s-bundle-list');
-    const addBundleRow = (v) => {
-      if (bundleList.children.length >= 10) return;
-      const n = bundleList.children.length + 1;
-      bundleList.insertAdjacentHTML('beforeend', html`<div class="row" style="flex-wrap:nowrap"><label class="sr-only" for="s-b${n}">Bundle item ${n}</label><input class="input" id="s-b${n}" name="bundle_items[]" maxlength="80" value="${v || ''}" placeholder="Item ${n}"><button class="icon-btn" type="button" data-rm-bundle aria-label="Remove item ${n}">${raw(icon('close'))}</button></div>`.toString());
-    };
-    (d.bundle_items && d.bundle_items.length ? d.bundle_items : ['', '']).forEach(addBundleRow);
-    $('#s-bundle-add').addEventListener('click', () => { addBundleRow(''); bundleList.lastElementChild.querySelector('input').focus(); });
-    bundleList.addEventListener('click', (e) => { const b = e.target.closest('[data-rm-bundle]'); if (b && bundleList.children.length > 2) b.parentElement.remove(); });
-
     const renderPhotos = () => {
       const all = keep.map((u, i) => ({ src: u, kind: 'keep', i })).concat(added.map((p, i) => ({ src: p.dataUrl, kind: 'add', i })));
       $('#s-photos').innerHTML = all.map((p, n) => html`<div class="photo-slot"><img src="${p.src}" alt="Photo ${n + 1}"><button class="icon-btn" type="button" data-rm-photo="${p.kind}:${p.i}" aria-label="Remove photo ${n + 1}">${raw(icon('close'))}</button></div>`.toString()).join('')
@@ -122,7 +124,6 @@
     form.addEventListener('change', (e) => {
       if (e.target.name === 'type') showType();
       if (e.target.name === 'category') suggest();
-      if (e.target.name === 'is_bundle') $('#s-bundle').hidden = !e.target.checked;
     });
     form.title.addEventListener('input', suggest);
     showType();
@@ -130,13 +131,12 @@
     form.addEventListener('submit', async (e) => {
       e.preventDefault(); HH.clearErrors(form);
       const v = HH.formData(form);
-      v.bundle_items = (v.bundle_items || []).map((x) => x.trim()).filter(Boolean);
+      v.is_bundle = false; v.bundle_items = [];
       let ok = true;
       const err = (n, m) => { HH.fieldError(form, n, m); ok = false; };
       if (String(v.title).trim().length < 3) err('title', 'Give the item a title (at least 3 characters).');
       if (v.type === 'sell' && !(Number(v.price) >= 1)) err('price', 'Enter a price.');
       if (v.type === 'exchange' && String(v.exchange_for).trim().length < 2) err('exchange_for', 'Say what you want in exchange.');
-      if (v.is_bundle && v.bundle_items.length < 2) { HH.formError(form, 'A bundle needs at least 2 items.'); ok = false; }
       if (!v.pickup_point) err('pickup_point', 'Choose where to meet.');
       if (!ok) { if (!form.querySelector('.form-error').textContent) HH.formError(form, 'Please fix the highlighted fields.'); return HH.focusFirstError(form); }
       try {
