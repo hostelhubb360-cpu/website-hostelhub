@@ -254,7 +254,9 @@ begin
     end if;
   end if;
   new.phone := regexp_replace(new.phone, '[\s\-()]', '', 'g');
-  if new.living = 'campus' then new.area := 'NUST campus'; end if;
+  if new.living = 'campus' and coalesce(new.area, '') not in ('NUST campus', 'H-12', 'H-13', 'G-11', 'Other') then
+    new.area := 'NUST campus';
+  end if;
   return new;
 end $$;
 

@@ -163,7 +163,7 @@
             <dl class="kv small" style="margin-top:8px;grid-template-columns:130px 1fr">
               <dt>E-mail</dt><dd>${p.private.email}</dd><dt>Reg. no.</dt><dd>${p.private.reg_no}</dd>
               <dt>School</dt><dd>${p.school}${p.school_self_selected ? html` <span class="badge badge-warn">self-selected</span>` : ''}</dd>
-              <dt>Phone</dt><dd>${p.private.phone}</dd><dt>Lives</dt><dd>${p.private.living === 'campus' ? 'Hostelite' + (p.private.hostel ? ' · ' + p.private.hostel : '') : 'Day scholar'}</dd>
+              <dt>Phone</dt><dd>${p.private.phone}</dd><dt>Lives</dt><dd>${p.private.living === 'campus' ? 'Hostelite' + (p.private.hostel ? ' · ' + p.private.hostel : '') + (p.private.area && p.private.area !== 'NUST campus' ? ', ' + p.private.area : '') : 'Day scholar'}</dd>
               <dt>Joined</dt><dd>${HH.fmtDate(p.created_at)}</dd>
               ${p.private.status_reason ? html`<dt>Reason given</dt><dd>${p.private.status_reason}</dd>` : ''}</dl></div>
           <div class="actions">

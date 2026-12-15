@@ -49,6 +49,7 @@
           </div>
           <fieldset><legend>Are you a hostelite or a day scholar? <span class="req" aria-hidden="true">*</span></legend>
             <div class="segmented"><label><input type="radio" name="living" value="campus" checked><span>Hostelite</span></label><label><input type="radio" name="living" value="off_campus"><span>Day scholar</span></label></div></fieldset>
+          <div class="field" id="j-hostel-area-field"><label for="j-harea">Where is your hostel? <span class="req" aria-hidden="true">*</span></label><select class="input" id="j-harea" name="hostel_area">${['NUST campus', 'H-12', 'H-13', 'G-11', 'Other'].map((a) => html`<option ${a === 'NUST campus' ? raw('selected') : ''}>${a}</option>`)}</select><span class="hint">Private hostels in H-13 or G-11 count as hostelite too.</span></div>
           <div class="field" id="j-hostel-field"><label for="j-hostel">Hostel name <span class="req" aria-hidden="true">*</span></label><input class="input" id="j-hostel" name="hostel" list="hostel-list" maxlength="60" placeholder="e.g. Rumi Hostel" aria-describedby="j-hostel-h">
             <datalist id="hostel-list">${HH.HOSTELS.map((h) => html`<option value="${h}">`)}</datalist><span class="hint" id="j-hostel-h">Shown only to the other student after a request is accepted.</span></div>
           ${pwField('j-pw', 'password', 'Password', 'new-password')}
@@ -77,7 +78,7 @@
     }, 350);
     form.email.addEventListener('input', checkEmail);
     form.email.addEventListener('blur', checkEmail);
-    form.addEventListener('change', (e) => { if (e.target.name === 'living') { $('#j-hostel-field').hidden = e.target.value !== 'campus'; HH.clearErrors(form); } });
+    form.addEventListener('change', (e) => { if (e.target.name === 'living') { $('#j-hostel-field').hidden = e.target.value !== 'campus'; $('#j-hostel-area-field').hidden = e.target.value !== 'campus'; HH.clearErrors(form); } });
     form.addEventListener('click', (e) => {
       const b = e.target.closest('[data-legal]'); if (!b) return;
       const L = HH.LEGAL[b.dataset.legal];

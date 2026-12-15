@@ -180,7 +180,7 @@
         options: {
           emailRedirectTo: siteUrl(),
           data: { full_name: d.full_name.trim(), school: d.school || null, reg_no: d.reg_no.trim(), phone: HH.normPhone(d.phone),
-            living: d.living, area: d.living === 'campus' ? 'NUST campus' : 'Day scholar', hostel: d.living === 'campus' ? (d.hostel || '').trim() : '', agreed_terms: true }
+            living: d.living, area: (d.living === 'campus' ? (HH.AREAS.includes(d.hostel_area) ? d.hostel_area : 'NUST campus') : 'Day scholar'), hostel: d.living === 'campus' ? (d.hostel || '').trim() : '', agreed_terms: true }
         }
       });
       if (error) throw wrap(error);
@@ -220,7 +220,7 @@
     async updateProfile(d) {
       if (!HH.phoneOk(d.phone)) throw new AppError('Enter a valid phone number.');
       await run(sb.from('private_profiles').update({
-        phone: HH.normPhone(d.phone), living: d.living, area: d.living === 'campus' ? 'NUST campus' : 'Day scholar',
+        phone: HH.normPhone(d.phone), living: d.living, area: (d.living === 'campus' ? (HH.AREAS.includes(d.hostel_area) ? d.hostel_area : 'NUST campus') : 'Day scholar'),
         hostel: d.living === 'campus' ? (d.hostel || '').trim() || null : null, email_notifications: !!d.email_notifications
       }).eq('id', need()));
     },

@@ -47,12 +47,12 @@
       PV('u-ayesha', 'ayesha.malik@seecs.edu.pk', '2022-SEECS-0412', '03001234567', 'campus', 'NUST campus', 'Fatima Hostel'),
       PV('u-team', 'team@seecs.nust.edu.pk', 'TEAM-001', '03000000000', 'campus', 'NUST campus', 'Hub office'),
       PV('u-hamza', 'hamza.tariq@smme.nust.edu.pk', '2021-SMME-0098', '03111234567', 'campus', 'NUST campus', 'Rumi Hostel'),
-      PV('u-zara', 'zara.ahmed@nbs.nust.edu.pk', '2023-NBS-0221', '03211234567', 'off_campus', 'H-13', 'Sunrise Girls Hostel'),
-      PV('u-bilal', 'bilal.khan@scme.nust.edu.pk', '2022-SCME-0310', '03331234567', 'off_campus', 'G-11', 'Al-Noor Hostel'),
+      PV('u-zara', 'zara.ahmed@nbs.nust.edu.pk', '2023-NBS-0221', '03211234567', 'campus', 'H-13', 'Sunrise Girls Hostel'),
+      PV('u-bilal', 'bilal.khan@scme.nust.edu.pk', '2022-SCME-0310', '03331234567', 'campus', 'G-11', 'Al-Noor Hostel'),
       PV('u-fatima', 'fatima.noor@s3h.nust.edu.pk', '2021-S3H-0044', '03451234567', 'campus', 'NUST campus', 'Zainab Hostel'),
       PV('u-usman', 'usman.iqbal@sines.nust.edu.pk', '2023-SINES-0012', '03011112222', 'campus', 'NUST campus', 'Ghazali Hostel'),
       PV('u-sana', 'sana.javed@student.nust.edu.pk', '2024-SADA-0101', '03022223333', 'campus', 'NUST campus', 'Ayesha Hostel'),
-      PV('u-ali', 'ali.raza@ceme.nust.edu.pk', '2024-CEME-0777', '03033334444', 'off_campus', 'H-12', 'Green View Hostel'),
+      PV('u-ali', 'ali.raza@ceme.nust.edu.pk', '2024-CEME-0777', '03033334444', 'campus', 'H-12', 'Green View Hostel'),
       PV('u-maryam', 'maryam.s@asab.nust.edu.pk', '2024-ASAB-0150', '03044445555', 'campus', 'NUST campus', 'Khadija Hostel'),
       PV('u-omer', 'omer.farooq@nust.edu.pk', '2024-SNS-0033', '03055556666', 'campus', 'NUST campus', 'Razi Hostel'),
       PV('u-kamran', 'kamran.shah@igis.nust.edu.pk', '2020-IGIS-0009', '03066667777', 'campus', 'NUST campus', 'Attar Hostel')
@@ -318,7 +318,7 @@
       S.profiles.push({ id, full_name: d.full_name.trim(), school, school_self_selected: self, status: 'unconfirmed', is_admin: false,
         deals_done: 0, donations_done: 0, rating_sum: 0, rating_count: 0, resp_count: 0, resp_minutes: 0, created_at: now(), approved_at: null });
       S.priv.push({ id, email, reg_no: d.reg_no.trim(), phone: HH.normPhone(d.phone), living: d.living,
-        area: d.living === 'campus' ? 'NUST campus' : 'Day scholar', hostel: d.living === 'campus' ? (d.hostel || '').trim() || null : null, email_notifications: true,
+        area: (d.living === 'campus' ? (HH.AREAS.includes(d.hostel_area) ? d.hostel_area : 'NUST campus') : 'Day scholar'), hostel: d.living === 'campus' ? (d.hostel || '').trim() || null : null, email_notifications: true,
         status_reason: null, agreed_terms_at: now() });
       persist();
       return { email, demoCode: code };
@@ -384,7 +384,7 @@
       const p = pv(sessionId);
       if (!HH.phoneOk(d.phone)) fail('Enter a valid phone number.');
       p.phone = HH.normPhone(d.phone); p.living = d.living;
-      p.area = d.living === 'campus' ? 'NUST campus' : 'Day scholar';
+      p.area = (d.living === 'campus' ? (HH.AREAS.includes(d.hostel_area) ? d.hostel_area : 'NUST campus') : 'Day scholar');
       p.hostel = (d.hostel || '').trim() || null;
       p.email_notifications = !!d.email_notifications;
       persist();

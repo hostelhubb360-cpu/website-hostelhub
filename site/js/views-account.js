@@ -450,6 +450,7 @@
           <form class="form" id="pf" novalidate>
             <div class="field"><label for="pf-phone">Phone number</label><input class="input" id="pf-phone" name="phone" type="tel" autocomplete="tel" value="${pv.phone}" required></div>
             <fieldset><legend>Hostelite or day scholar?</legend><div class="segmented"><label><input type="radio" name="living" value="campus" ${pv.living === 'campus' ? raw('checked') : ''}><span>Hostelite</span></label><label><input type="radio" name="living" value="off_campus" ${pv.living === 'off_campus' ? raw('checked') : ''}><span>Day scholar</span></label></div></fieldset>
+            <div class="field" id="pf-haf" ${pv.living === 'campus' ? '' : raw('hidden')}><label for="pf-ha">Where is your hostel?</label><select class="input" id="pf-ha" name="hostel_area">${['NUST campus', 'H-12', 'H-13', 'G-11', 'Other'].map((a) => html`<option ${a === (pv.area === 'Day scholar' ? 'NUST campus' : pv.area) ? raw('selected') : ''}>${a}</option>`)}</select></div>
             <div class="field" id="pf-hf" ${pv.living === 'campus' ? '' : raw('hidden')}><label for="pf-h">Hostel name</label><input class="input" id="pf-h" name="hostel" list="pf-hl" maxlength="60" value="${pv.hostel || ''}"><datalist id="pf-hl">${HH.HOSTELS.map((h) => html`<option value="${h}">`)}</datalist></div>
             <label class="switch"><input type="checkbox" name="email_notifications" ${pv.email_notifications ? raw('checked') : ''}><span class="track" aria-hidden="true"></span><span>E-mail me about approvals, requests and saved-search matches</span></label>
             <p class="form-error" aria-live="assertive"></p>
@@ -466,7 +467,7 @@
           <p class="small muted" style="margin:12px 0 0">Deleting removes your profile, listings, photos, requests, messages and saved items. It cannot be undone.</p></section>
       </div>`.toString();
       const pf = $('#pf');
-      pf.addEventListener('change', (e) => { if (e.target.name === 'living') $('#pf-hf').hidden = e.target.value !== 'campus'; });
+      pf.addEventListener('change', (e) => { if (e.target.name === 'living') { $('#pf-hf').hidden = e.target.value !== 'campus'; $('#pf-haf').hidden = e.target.value !== 'campus'; } });
       pf.addEventListener('submit', async (e) => {
         e.preventDefault(); HH.clearErrors(pf);
         const v = HH.formData(pf);
@@ -567,7 +568,7 @@
       body: html`<p class="mt0 small muted">Only the two of you can see this. Please do not share it.</p>
         <dl class="kv"><dt>Name</dt><dd>${c.full_name} · ${c.school}</dd>
         <dt>Phone</dt><dd><a href="tel:${c.phone}">${c.phone}</a> · <a href="https://wa.me/${String(c.phone).replace(/^0/, '92').replace(/^\+/, '')}" target="_blank" rel="noopener">WhatsApp</a></dd>
-        <dt>Lives</dt><dd>${c.living === 'campus' ? 'Hostelite' + (c.hostel ? ' · ' + c.hostel : '') : 'Day scholar'}</dd></dl>
+        <dt>Lives</dt><dd>${c.living === 'campus' ? 'Hostelite' + (c.hostel ? ' · ' + c.hostel : '') + (c.area && c.area !== 'NUST campus' ? ', ' + c.area : '') : 'Day scholar'}</dd></dl>
         <div style="margin-top:16px">${HH.safetyBox()}</div>`.toString(),
       foot: `<a class="btn" href="#chat-${id}" data-close>Open chat instead</a>`
     });
