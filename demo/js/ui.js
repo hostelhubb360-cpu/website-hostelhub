@@ -159,6 +159,7 @@
     return html`<article class="card">
       <div class="card-media">${media(l)}
         <div class="card-flags">${flags}</div>
+        <span class="panel-notch" aria-hidden="true" style="pointer-events:none"><span class="notch-btn">${raw(icon('arrowR'))}</span></span>
       </div>
       ${opts.noSave ? '' : html`<button class="icon-btn card-save" type="button" data-save="${l.id}" aria-pressed="${saved}" aria-label="${saved ? 'Remove from saved' : 'Save'}: ${l.title}">${raw(icon('heart'))}</button>`}
       <div class="card-body">

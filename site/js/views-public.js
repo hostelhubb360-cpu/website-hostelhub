@@ -38,6 +38,7 @@
             <span class="hero-tag t2" aria-hidden="true">${t('free')}</span>
             <span class="hero-tag t3" aria-hidden="true">⇄ ${t('exchange')}</span>
           </div>
+          <a class="panel-notch" href="#browse" aria-label="${t('browseItems')}"><span class="notch-btn">${raw(icon('arrowR'))}</span></a>
         </div>
       </section>
 

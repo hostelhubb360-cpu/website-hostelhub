@@ -764,3 +764,160 @@ html[dir="rtl"] .marquee-track { animation-name: marquee-rtl; }
 .link-steps li { display: flex; gap: 14px; align-items: flex-start; padding: 16px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-lg); }
 .link-steps p { margin: 4px 0 0; color: var(--ink-2); font-size: 14.5px; }
 .link-step-n { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--amber); color: #0D1B2A; font: 850 15px/1 var(--head); font-stretch: 125%; }
+
+/* =========================================================
+   PREMIUM CURVES — soft nested panels, cut-out notches,
+   pill controls and a floating navbar (navy / cream / amber)
+   ========================================================= */
+:root {
+  --radius: 14px; --radius-lg: 26px; --radius-xl: clamp(28px, 4vw, 44px);
+  --band-inset: clamp(8px, 1.6vw, 20px);
+  --notch-bg: var(--bg);
+  --shadow: 0 1px 2px rgba(13, 27, 42, .05), 0 12px 32px -12px rgba(13, 27, 42, .18);
+  --shadow-lift: 0 2px 4px rgba(13, 27, 42, .06), 0 22px 44px -18px rgba(13, 27, 42, .32);
+}
+
+/* paper grain (very subtle, like printed stock) */
+body::after {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 90; opacity: .045; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+html[data-theme="dark"] body::after { mix-blend-mode: screen; opacity: .03; }
+@media print { body::after { display: none; } }
+
+/* ---------- pills everywhere ---------- */
+.btn { border-radius: 999px; padding: 0 22px; }
+.btn-sm { padding: 0 14px; }
+.chip { border-radius: 999px; padding: 0 16px; }
+.input, select.input, textarea.input { border-radius: 14px; }
+textarea.input { border-radius: 18px; }
+.segmented { border-radius: 999px; padding: 4px; gap: 4px; border-width: 1.5px; }
+.segmented label { border-radius: 999px; min-height: 42px; }
+.segmented label + label { border-inline-start: 0; }
+.tabs { gap: 6px; border-bottom: 0; padding: 6px; background: var(--sand); border-radius: 999px; width: fit-content; max-width: 100%; }
+.tabs a, .tabs button { border-radius: 999px; padding: 10px 16px; border-bottom: 0; }
+.tabs [aria-current="page"], .tabs [aria-selected="true"] { background: #0D1B2A; color: #F4F1DE; box-shadow: none; }
+html[data-theme="dark"] .tabs [aria-current="page"], html[data-theme="dark"] .tabs [aria-selected="true"] { background: #F4F1DE; color: #0D1B2A; }
+.tabs [aria-current="page"] .n, .tabs [aria-selected="true"] .n { background: var(--amber); color: #0D1B2A; }
+.badge { padding: 4px 10px; }
+
+/* ---------- floating pill navbar ---------- */
+.site-header { top: 0; padding-top: 10px; background: transparent; border-bottom: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.site-header .header-inner {
+  width: calc(100% - 2 * var(--band-inset)); max-width: calc(var(--wrap) - 16px); height: 62px;
+  padding-inline: 10px 8px; border-radius: 999px; background: #0D1B2A; color: #F4F1DE;
+  box-shadow: 0 14px 34px -16px rgba(13, 27, 42, .55); --logo-bg: #F4F1DE; --logo-fg: #0D1B2A;
+}
+.site-header .nav-link, .site-header .icon-btn, .site-header .brand { color: #F4F1DE; }
+.site-header .nav-link { border-radius: 999px; padding: 0 14px; }
+.site-header .nav-link:hover, .site-header .icon-btn:hover { background: rgba(244, 241, 222, .1); }
+.site-header .nav-link[aria-current="page"] { text-decoration: none; background: rgba(244, 241, 222, .12); }
+.site-header .brand-sub { color: #A9B6C6; }
+.site-header .team-link { --b: rgba(244, 241, 222, .5); background: transparent; color: #F4F1DE; }
+.site-header .team-link:hover { --b: #F4F1DE; background: #F4F1DE; color: #0D1B2A; }
+.site-header .header-cta { min-height: 44px; }
+.site-header .icon-btn .count { box-shadow: 0 0 0 2px #0D1B2A; }
+html[data-theme="dark"] .site-header .header-inner { background: #13233A; box-shadow: 0 0 0 1px var(--line), 0 14px 34px -16px rgba(0, 0, 0, .6); }
+@media (max-width: 520px) { .site-header .header-inner { height: 56px; padding-inline: 4px; } }
+
+/* ---------- hero: one big soft panel with a cut-out corner ---------- */
+.hero { background: transparent; border-bottom: 0; overflow: visible; padding: 14px var(--band-inset) 0; }
+.hero .hero-inner {
+  position: relative; background: var(--sand); border-radius: var(--radius-xl); max-width: calc(var(--wrap) - 16px);
+  padding-inline: clamp(20px, 4.5vw, 64px); padding-block: clamp(30px, 5vw, 76px) clamp(40px, 6vw, 88px);
+  background-image: radial-gradient(120% 90% at 100% 0%, rgba(242, 165, 65, .16), transparent 55%), radial-gradient(90% 80% at 0% 100%, rgba(65, 90, 119, .12), transparent 60%);
+  --notch-bg: var(--bg);
+}
+.hero-search { border-radius: 999px; padding: 5px; border-width: 1.5px; box-shadow: var(--shadow); }
+.hero-search input { height: 48px; padding-inline: 18px 8px; }
+.hero-search .btn { border-radius: 999px; min-height: 48px; margin: 0; }
+.hero-quick .chip { background: rgba(255, 253, 247, .7); }
+
+/* ---------- the cut-out notch (inverted corners) ---------- */
+.panel-notch {
+  --nr: 28px; position: absolute; right: 0; bottom: 0; z-index: 3; display: block;
+  padding: 12px 0 0 12px; background: var(--notch-bg); border-top-left-radius: var(--nr); text-decoration: none;
+}
+.panel-notch::before, .panel-notch::after {
+  content: ''; position: absolute; width: var(--nr); height: var(--nr); pointer-events: none;
+  background: radial-gradient(circle at 0 0, transparent calc(var(--nr) - .6px), var(--notch-bg) var(--nr));
+}
+.panel-notch::before { left: calc(-1 * var(--nr)); bottom: 0; }
+.panel-notch::after { right: 0; top: calc(-1 * var(--nr)); }
+.notch-btn {
+  display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: #0D1B2A; color: #F4F1DE;
+  transition: transform .25s cubic-bezier(.2, .7, .2, 1), background .2s, color .2s;
+}
+.notch-btn .icon { transform: rotate(-45deg); width: 22px; height: 22px; }
+a.panel-notch:hover .notch-btn, a.panel-notch:focus-visible .notch-btn { background: var(--amber); color: #0D1B2A; transform: rotate(45deg); }
+html[data-theme="dark"] .notch-btn { background: #F4F1DE; color: #0D1B2A; }
+
+/* ---------- product cards ---------- */
+.card-media { border-radius: 24px; }
+.card-media .panel-notch { --nr: 18px; padding: 8px 0 0 8px; }
+.card-media .notch-btn { width: 40px; height: 40px; }
+.card-media .notch-btn .icon { width: 17px; height: 17px; }
+.card:hover .card-media .notch-btn { background: var(--amber); color: #0D1B2A; transform: rotate(45deg); }
+.card-save { top: 10px; inset-inline-end: 10px; }
+.card-flags { top: 12px; inset-inline-start: 12px; }
+.card-body { padding: 12px 4px 0; }
+.card .price { color: var(--ink); }
+.card .price::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); margin-inline-end: 7px; vertical-align: 2px; }
+
+/* ---------- category tiles as soft cards ---------- */
+.cat-grid { gap: 12px; background: transparent; border: 0; }
+.cat-tile { border-radius: 24px; border: 1px solid var(--line); padding: 22px 10px 18px; transition: background .2s, transform .25s, box-shadow .25s; }
+.cat-tile:hover { background: var(--sand); transform: translateY(-3px); box-shadow: var(--shadow-lift); }
+
+/* ---------- bands become inset rounded panels ---------- */
+.band-dark, .band-sand { margin-inline: var(--band-inset); border-radius: var(--radius-xl); border-block: 0; }
+.band-sand { --notch-bg: var(--sand); }
+.band-dark { background-image: radial-gradient(70% 60% at 100% 0%, rgba(242, 165, 65, .14), transparent 60%), radial-gradient(60% 70% at 0% 100%, rgba(119, 141, 122, .16), transparent 60%); }
+.page-head.band-sand { margin-top: 14px; }
+.section.band-dark + .section, .section.band-sand + .section { margin-top: 0; }
+
+/* section links as pills */
+.section-head .arrow-link { border: 1.5px solid currentColor; border-radius: 999px; padding: 11px 18px; }
+.section-head .arrow-link:hover { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.band-dark .section-head .arrow-link:hover { background: #F4F1DE; color: #0D1B2A; }
+.section-head .arrow-link:hover .icon { transform: translateX(3px); }
+
+/* three checks: each check in its own glass panel */
+.checks > * { background: rgba(244, 241, 222, .05); border: 1px solid rgba(244, 241, 222, .1); border-radius: 26px; padding: clamp(18px, 2.4vw, 28px); }
+
+/* steps / wanted / panels / rows */
+.step, .wanted-card { border-radius: 26px; }
+.panel { border-radius: 28px; }
+.panel-flat { border-radius: 18px; }
+.row-card { border-radius: 24px; }
+.row-card .thumb, .thumb { border-radius: 16px; overflow: hidden; }
+.notice { border-radius: 18px; }
+.desk-list li { border-radius: 14px; }
+
+/* marquee as a soft pill strip */
+.marquee { margin: 18px var(--band-inset) 0; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); }
+.marquee a::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--amber); display: inline-block; }
+
+/* dialogs, toasts, drawer */
+dialog.modal { border-radius: 28px; }
+.modal-foot { border-radius: 0 0 28px 28px; }
+.toast { border-radius: 18px; }
+.drawer-panel { border-radius: 0 28px 28px 0; margin-block: 8px; inset-block: 0; height: calc(100% - 16px); }
+html[dir="rtl"] .drawer-panel { border-radius: 28px 0 0 28px; }
+.drawer-cats a { border-radius: 14px; }
+.drawer-cats .item-art { border-radius: 10px; }
+
+/* footer: rounded top, inset like the bands */
+.site-footer { margin: 28px var(--band-inset) 0; border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
+.demo-bar { border-radius: 22px 22px 0 0; }
+
+/* gallery */
+.gallery-main, .gallery-thumbs button, .gallery-zoom { border-radius: 26px; overflow: hidden; }
+.gallery-thumbs button { border-radius: 14px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .notch-btn, .cat-tile { transition: none; }
+  a.panel-notch:hover .notch-btn, .card:hover .card-media .notch-btn { transform: none; }
+}
+.page-head.band-dark, .page-head { margin-top: 14px; }
+.tabs a[aria-current="page"], .tabs button[aria-selected="true"] { box-shadow: none; border-bottom: 0; }
