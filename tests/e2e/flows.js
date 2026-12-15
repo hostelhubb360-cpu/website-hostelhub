@@ -308,6 +308,8 @@ function assert(c, m) { if (!c) throw new Error('ASSERT: ' + m); }
   await p.fill('#j-name', 'Sara Pending'); await p.fill('#j-email', 'sara@smme.nust.edu.pk'); await p.locator('#j-email').blur(); await p.waitForTimeout(800);
   assert(/SMME/.test(await p.locator('#j-school-auto').innerText()), 'smme auto-maps');
   await p.fill('#j-reg', '998877'); await p.fill('#j-phone', '03001112222');
+  await p.locator('input[name=living][value=off_campus]').check({ force: true }); await p.waitForTimeout(150);
+  assert(!(await p.locator('#j-hostel').isVisible()), 'day scholar is not asked for a hostel');
   await p.fill('input[name="password"]', 'abc12345'); await p.check('input[name="agreed"]');
   await p.click('#join-form button[type=submit]'); await p.waitForTimeout(700);
   code = (await p.locator('.demo-code strong').innerText()).trim();
