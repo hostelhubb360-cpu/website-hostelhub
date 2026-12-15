@@ -1,5 +1,12 @@
 /* Hostel Hub360 — public pages */
 (function () {
+
+  function heroTitleHtml() {
+    const s = String(t('heroTitle'));
+    const m = s.match(/^(.*?[.۔]\s+)(.+)$/);
+    if (!m) return HH.esc(s);
+    return HH.esc(m[1]) + '<span class="hl">' + HH.esc(m[2]) + '</span>';
+  }
   'use strict';
   const HH = (window.HH = window.HH || {});
   const { html, raw, t, icon, state, $, $$ } = HH;
@@ -15,7 +22,7 @@
         <div class="wrap hero-inner">
           <div>
             <p class="eyebrow">${t('tagline')} · H-12 · H-13 · G-11</p>
-            <h1 class="display" id="hero-title">${t('heroTitle')}</h1>
+            <h1 class="display" id="hero-title">${raw(heroTitleHtml())}</h1>
             <p class="lead">${t('heroLead')}</p>
             <form class="hero-search" role="search" id="hero-search">
               <label class="sr-only" for="hero-q">${t('search')}</label>
@@ -48,7 +55,7 @@
 
       ${s.moving_out_mode ? html`<section class="section band-sand" aria-labelledby="mo-t"><div class="wrap">
         <div class="section-head"><div><p class="eyebrow">Semester end</p><h2 class="h2" id="mo-t">${t('movingTitle')}</h2>
-          <p class="lead">${s.moving_out_message || ''} Bundle your mattress, cooler and kettle at one price, or list everything in one form.</p></div>
+          <p class="lead">${s.moving_out_message || ''} List your mattress, cooler, kettle and more in one go.</p></div>
           <div class="row"><a class="btn" href="#moving-out">${raw(icon('list'))}${t('movingCta')}</a><a class="arrow-link" href="#browse?moving=1">See moving-out items ${raw(icon('arrowR'))}</a></div></div>
         <div class="grid" id="home-moving">${HH.skeletonCards(4)}</div></div></section>` : ''}
 

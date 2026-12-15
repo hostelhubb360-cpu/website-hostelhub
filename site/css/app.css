@@ -921,3 +921,82 @@ html[dir="rtl"] .drawer-panel { border-radius: 28px 0 0 28px; }
 }
 .page-head.band-dark, .page-head { margin-top: 14px; }
 .tabs a[aria-current="page"], .tabs button[aria-selected="true"] { box-shadow: none; border-bottom: 0; }
+
+/* ==========================================================
+   Brighter layer: more warm amber (navy text on amber always)
+   ========================================================== */
+:root { --amber-soft: #FBE3BF; --amber-tint: #FDF0DC; }
+html[data-theme="dark"] { --amber-soft: rgba(242, 165, 65, .22); --amber-tint: rgba(242, 165, 65, .12); }
+
+/* hero: highlighted second sentence + amber glow + bright orbs */
+.hl { position: relative; z-index: 0; white-space: normal; color: inherit; }
+.hl::after {
+  content: ''; position: absolute; z-index: -1; left: -.06em; right: -.06em; bottom: .06em; height: .36em;
+  background: var(--amber); border-radius: 999px; transform: skewX(-8deg);
+}
+.hero .hero-inner {
+  background-image:
+    radial-gradient(60% 70% at 100% 0%, rgba(242, 165, 65, .42), transparent 62%),
+    radial-gradient(40% 50% at 8% 100%, rgba(242, 165, 65, .22), transparent 70%),
+    radial-gradient(90% 80% at 0% 100%, rgba(65, 90, 119, .12), transparent 60%);
+  overflow: hidden;
+}
+.hero .hero-inner::before {
+  content: ''; position: absolute; width: clamp(90px, 12vw, 170px); aspect-ratio: 1; border-radius: 50%;
+  background: var(--amber); right: clamp(18px, 6vw, 90px); top: clamp(-50px, -3vw, -20px); opacity: .9; pointer-events: none;
+}
+.hero .hero-inner > * { position: relative; z-index: 1; }
+.hero .hero-inner > .panel-notch { position: absolute; z-index: 3; }
+.hero-tag.t2 { background: #F4F1DE; color: #0D1B2A; box-shadow: inset 0 0 0 2px var(--amber); }
+.hero-quick .chip:hover { background: var(--amber); border-color: var(--amber); color: #0D1B2A; }
+
+/* chips: selected filter is amber */
+.chip[aria-pressed="true"], .chip.is-on { background: var(--amber); border-color: var(--amber); color: #0D1B2A; }
+
+/* item cards: the arrow button is amber, turns navy on hover */
+.card-media .notch-btn { background: var(--amber); color: #0D1B2A; }
+.card:hover .card-media .notch-btn { background: #0D1B2A; color: var(--amber); }
+.hero .notch-btn { background: var(--amber); color: #0D1B2A; }
+a.panel-notch:hover .notch-btn, a.panel-notch:focus-visible .notch-btn { background: #0D1B2A; color: var(--amber); }
+
+/* categories: amber circle behind each drawing, whole tile glows on hover */
+.cat-tile { position: relative; overflow: hidden; }
+.cat-tile .item-art { position: relative; z-index: 1; }
+.cat-tile::before {
+  content: ''; position: absolute; width: 96px; height: 96px; border-radius: 50%; background: var(--amber-soft);
+  left: 50%; top: 14px; transform: translateX(-50%); transition: transform .3s ease, background .2s;
+}
+.cat-tile span { position: relative; z-index: 1; }
+.cat-tile:hover { background: var(--amber-tint); }
+.cat-tile:hover::before { background: var(--amber); transform: translateX(-50%) scale(1.08); }
+@media (max-width: 520px) { .cat-tile::before { width: 74px; height: 74px; } }
+
+/* section links and arrows */
+.section-head .arrow-link:hover { background: var(--amber); color: #0D1B2A; border-color: var(--amber); }
+.band-dark .section-head .arrow-link:hover { background: var(--amber); color: #0D1B2A; }
+
+/* how it works: amber number badges and a bright top edge */
+.step { border-top: 4px solid var(--amber); }
+.step-n {
+  display: inline-grid; place-items: center; min-width: 54px; height: 54px; border-radius: 50%;
+  background: var(--amber); color: #0D1B2A; -webkit-text-stroke: 0; font-size: 20px;
+}
+
+/* dark bands: amber glow and amber eyebrows */
+.band-dark { background-image: radial-gradient(50% 70% at 100% 0%, rgba(242, 165, 65, .2), transparent 65%); }
+.page-head.band-dark { background-image: radial-gradient(45% 90% at 100% 0%, rgba(242, 165, 65, .28), transparent 65%); }
+.band-dark .eyebrow { color: var(--amber); }
+
+/* tabs and selected things */
+.tabs [aria-selected="true"], .tabs a[aria-current="page"] { background: var(--amber) !important; color: #0D1B2A !important; }
+.tabs [aria-current="page"] .n, .tabs [aria-selected="true"] .n { background: #0D1B2A; color: var(--amber); }
+
+/* footer: amber edge, amber headings, amber link hover */
+.site-footer { border-top: 6px solid var(--amber); }
+.footer-top h2, .footer-top h3, .footer-top h4 { color: var(--amber); }
+.site-footer a:hover { color: var(--amber); }
+
+/* navbar: links glow amber on hover */
+.site-header .nav-link:hover, .site-header .nav-link[aria-current="page"] { color: var(--amber); }
+
+@media (prefers-reduced-motion: reduce) { .cat-tile::before { transition: none; } }
