@@ -1000,3 +1000,24 @@ a.panel-notch:hover .notch-btn, a.panel-notch:focus-visible .notch-btn { backgro
 .site-header .nav-link:hover, .site-header .nav-link[aria-current="page"] { color: var(--amber); }
 
 @media (prefers-reduced-motion: reduce) { .cat-tile::before { transition: none; } }
+
+/* ==========================================================
+   Soft topographic texture (original contour drawing, very faint)
+   ========================================================== */
+:root { --topo: url("../img/topo.svg"); --topo-light: url("../img/topo-light.svg"); --topo-size: 900px; }
+body { background-image: var(--topo); background-size: var(--topo-size); background-position: center top; }
+html[data-theme="dark"] body { background-image: var(--topo-light); }
+.hero .hero-inner {
+  background-image:
+    radial-gradient(60% 70% at 100% 0%, rgba(242, 165, 65, .42), transparent 62%),
+    radial-gradient(40% 50% at 8% 100%, rgba(242, 165, 65, .22), transparent 70%),
+    radial-gradient(90% 80% at 0% 100%, rgba(65, 90, 119, .12), transparent 60%),
+    var(--topo);
+  background-size: auto, auto, auto, 700px;
+}
+.band-sand { background-image: var(--topo); background-size: 760px; background-position: 30% 20%; }
+.band-dark { background-image: radial-gradient(50% 70% at 100% 0%, rgba(242, 165, 65, .2), transparent 65%), var(--topo-light); background-size: auto, 760px; }
+.page-head.band-dark { background-image: radial-gradient(45% 90% at 100% 0%, rgba(242, 165, 65, .28), transparent 65%), var(--topo-light); background-size: auto, 760px; }
+.site-footer { background-image: var(--topo-light); background-size: 900px; background-position: 70% 0; }
+@media (max-width: 520px) { :root { --topo-size: 620px; } }
+@media print { body, .hero .hero-inner, .band-sand, .band-dark, .site-footer { background-image: none !important; } }
