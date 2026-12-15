@@ -55,6 +55,28 @@
   let token = 0;
   let lastName = null;
 
+
+  // ---- gentle reveal-on-scroll (skipped for reduced motion) ----
+  const RV_SEL = '.section-head, .card, .cat-tile, .step, .checks > *, .wanted-card, .panel-flat, .band-sand > .wrap, .page-head .wrap';
+  let rvIO = null;
+  function reveal(root) {
+    if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!rvIO) rvIO = new IntersectionObserver((es) => es.forEach((e) => {
+      if (e.isIntersecting) { e.target.classList.add('in'); rvIO.unobserve(e.target); }
+    }), { rootMargin: '0px 0px -6% 0px', threshold: 0.06 });
+    let i = 0;
+    root.querySelectorAll(RV_SEL).forEach((el) => {
+      if (el.dataset.rv) return;
+      el.dataset.rv = '1';
+      const r = el.getBoundingClientRect();
+      if (r.top < innerHeight * 0.92 && r.bottom > 0) return; // already on screen: no hide/flash
+      el.classList.add('rv');
+      el.style.setProperty('--rv-d', ((i++ % 4) * 70) + 'ms');
+      rvIO.observe(el);
+    });
+  }
+  HH.reveal = reveal;
+
   async function render(opts) {
     opts = opts || {};
     const route = HH.parseHash(location.hash);
@@ -93,6 +115,7 @@
     }
     if (my !== token) return;
     main.removeAttribute('aria-busy');
+    requestAnimationFrame(() => reveal(el));
     if (title) document.title = title;
     if (!opts.keep) {
       const sameView = lastName === route.name && route.name === 'browse';
@@ -214,5 +237,6 @@
     }
   }
 
+  new MutationObserver(() => { clearTimeout(HH._rvT); HH._rvT = setTimeout(() => reveal(document.getElementById('main')), 60); }).observe(document.getElementById('main'), { childList: true, subtree: true });
   boot();
 })();
