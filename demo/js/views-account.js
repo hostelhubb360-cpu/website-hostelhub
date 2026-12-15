@@ -28,7 +28,7 @@
     }
     const q = route.query;
     const d = l || { type: q.type || 'sell', title: q.title ? 'Wanted: ' + q.title : '', category: 'other', condition: 'good', price: '', exchange_for: '', is_bundle: false, bundle_items: [],
-      description: '', area: (state.me.private && state.me.private.area) || 'NUST campus', pickup_point: '', inspection_requested: false, moving_out: !!state.settings.moving_out_mode, photos: [] };
+      description: '', area: HH.AREAS.includes(state.me.private && state.me.private.area) ? state.me.private.area : 'NUST campus', pickup_point: '', inspection_requested: false, moving_out: !!state.settings.moving_out_mode, photos: [] };
     if (q.title) d.title = q.title;
     let keep = (d.photos || []).slice();
     let added = []; // {blob, dataUrl}
@@ -261,7 +261,7 @@
   V['moving-out'] = async function (route, main) {
     if (!state.me) { location.hash = '#sign-in?next=moving-out'; return; }
     if (!gate(main, 'list items')) return t('movingTitle');
-    const area = (state.me.private && state.me.private.area) || 'NUST campus';
+    const area = HH.AREAS.includes(state.me.private && state.me.private.area) ? state.me.private.area : 'NUST campus';
     main.innerHTML = html`<div class="page-head band-sand"><div class="wrap"><p class="eyebrow">Semester end</p><h1 class="h1">${t('movingTitle')}</h1>
         <p class="lead" style="margin-top:14px">List everything you are leaving behind in one go. Each row becomes its own listing and goes to the team for approval. You can add photos later from My listings.</p></div></div>
       <div class="wrap section" style="padding-top:28px"><form class="form" id="mo-form" novalidate>
@@ -449,9 +449,8 @@
           <p class="small muted">Shown only to the other student after you accept a deal.</p>
           <form class="form" id="pf" novalidate>
             <div class="field"><label for="pf-phone">Phone number</label><input class="input" id="pf-phone" name="phone" type="tel" autocomplete="tel" value="${pv.phone}" required></div>
-            <fieldset><legend>Where do you live?</legend><div class="segmented"><label><input type="radio" name="living" value="campus" ${pv.living === 'campus' ? raw('checked') : ''}><span>Campus hostel</span></label><label><input type="radio" name="living" value="off_campus" ${pv.living === 'off_campus' ? raw('checked') : ''}><span>Off campus</span></label></div></fieldset>
-            <div class="field" id="pf-area" ${pv.living === 'off_campus' ? '' : raw('hidden')}><label for="pf-a">Area</label><select class="input" id="pf-a" name="area">${HH.options(HH.OFF_CAMPUS_AREAS, pv.area)}</select></div>
-            <div class="field"><label for="pf-h">Hostel name</label><input class="input" id="pf-h" name="hostel" list="pf-hl" maxlength="60" value="${pv.hostel || ''}"><datalist id="pf-hl">${HH.HOSTELS.map((h) => html`<option value="${h}">`)}</datalist></div>
+            <fieldset><legend>Hostelite or day scholar?</legend><div class="segmented"><label><input type="radio" name="living" value="campus" ${pv.living === 'campus' ? raw('checked') : ''}><span>Hostelite</span></label><label><input type="radio" name="living" value="off_campus" ${pv.living === 'off_campus' ? raw('checked') : ''}><span>Day scholar</span></label></div></fieldset>
+            <div class="field" id="pf-hf" ${pv.living === 'campus' ? '' : raw('hidden')}><label for="pf-h">Hostel name</label><input class="input" id="pf-h" name="hostel" list="pf-hl" maxlength="60" value="${pv.hostel || ''}"><datalist id="pf-hl">${HH.HOSTELS.map((h) => html`<option value="${h}">`)}</datalist></div>
             <label class="switch"><input type="checkbox" name="email_notifications" ${pv.email_notifications ? raw('checked') : ''}><span class="track" aria-hidden="true"></span><span>E-mail me about approvals, requests and saved-search matches</span></label>
             <p class="form-error" aria-live="assertive"></p>
             <button class="btn" type="submit" style="justify-self:start">Save changes</button></form></section>
@@ -467,11 +466,13 @@
           <p class="small muted" style="margin:12px 0 0">Deleting removes your profile, listings, photos, requests, messages and saved items. It cannot be undone.</p></section>
       </div>`.toString();
       const pf = $('#pf');
-      pf.addEventListener('change', (e) => { if (e.target.name === 'living') $('#pf-area').hidden = e.target.value !== 'off_campus'; });
+      pf.addEventListener('change', (e) => { if (e.target.name === 'living') $('#pf-hf').hidden = e.target.value !== 'campus'; });
       pf.addEventListener('submit', async (e) => {
         e.preventDefault(); HH.clearErrors(pf);
         const v = HH.formData(pf);
         if (!HH.phoneOk(v.phone)) { HH.fieldError(pf, 'phone', 'Enter a valid phone number.'); return HH.focusFirstError(pf); }
+        if (v.living === 'campus' && String(v.hostel || '').trim().length < 2) { HH.fieldError(pf, 'hostel', 'Enter your hostel name.'); return HH.focusFirstError(pf); }
+        if (v.living !== 'campus') v.hostel = '';
         try { await HH.busy(pf.querySelector('[type="submit"]'), () => api().updateProfile(v)); await HH.refreshMe(); HH.toast('Saved.', 'ok'); } catch (ex) { HH.formError(pf, ex.message); }
       });
       const pwf = $('#pwf');
@@ -566,7 +567,7 @@
       body: html`<p class="mt0 small muted">Only the two of you can see this. Please do not share it.</p>
         <dl class="kv"><dt>Name</dt><dd>${c.full_name} · ${c.school}</dd>
         <dt>Phone</dt><dd><a href="tel:${c.phone}">${c.phone}</a> · <a href="https://wa.me/${String(c.phone).replace(/^0/, '92').replace(/^\+/, '')}" target="_blank" rel="noopener">WhatsApp</a></dd>
-        <dt>Lives</dt><dd>${c.living === 'campus' ? 'Campus hostel' : 'Off campus · ' + c.area}${c.hostel ? ' · ' + c.hostel : ''}</dd></dl>
+        <dt>Lives</dt><dd>${c.living === 'campus' ? 'Hostelite' + (c.hostel ? ' · ' + c.hostel : '') : 'Day scholar'}</dd></dl>
         <div style="margin-top:16px">${HH.safetyBox()}</div>`.toString(),
       foot: `<a class="btn" href="#chat-${id}" data-close>Open chat instead</a>`
     });

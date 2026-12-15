@@ -318,7 +318,7 @@
       S.profiles.push({ id, full_name: d.full_name.trim(), school, school_self_selected: self, status: 'unconfirmed', is_admin: false,
         deals_done: 0, donations_done: 0, rating_sum: 0, rating_count: 0, resp_count: 0, resp_minutes: 0, created_at: now(), approved_at: null });
       S.priv.push({ id, email, reg_no: d.reg_no.trim(), phone: HH.normPhone(d.phone), living: d.living,
-        area: d.living === 'campus' ? 'NUST campus' : d.area, hostel: (d.hostel || '').trim() || null, email_notifications: true,
+        area: d.living === 'campus' ? 'NUST campus' : 'Day scholar', hostel: d.living === 'campus' ? (d.hostel || '').trim() || null : null, email_notifications: true,
         status_reason: null, agreed_terms_at: now() });
       persist();
       return { email, demoCode: code };
@@ -384,7 +384,7 @@
       const p = pv(sessionId);
       if (!HH.phoneOk(d.phone)) fail('Enter a valid phone number.');
       p.phone = HH.normPhone(d.phone); p.living = d.living;
-      p.area = d.living === 'campus' ? 'NUST campus' : d.area;
+      p.area = d.living === 'campus' ? 'NUST campus' : 'Day scholar';
       p.hostel = (d.hostel || '').trim() || null;
       p.email_notifications = !!d.email_notifications;
       persist();

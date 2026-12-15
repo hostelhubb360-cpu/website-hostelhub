@@ -47,13 +47,10 @@
             <div class="field"><label for="j-reg">Registration number <span class="req" aria-hidden="true">*</span></label><input class="input" id="j-reg" name="reg_no" required maxlength="30" placeholder="e.g. 412345" aria-describedby="j-reg-h"><span class="hint" id="j-reg-h">${raw(icon('lock'))} Only you and the team see this.</span></div>
             <div class="field"><label for="j-phone">Phone number <span class="req" aria-hidden="true">*</span></label><input class="input" id="j-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required placeholder="0300 1234567" aria-describedby="j-phone-h"><span class="hint" id="j-phone-h">Shown only to the other student after a request is accepted.</span></div>
           </div>
-          <fieldset><legend>Where do you live? <span class="req" aria-hidden="true">*</span></legend>
-            <div class="segmented"><label><input type="radio" name="living" value="campus" checked><span>Campus hostel</span></label><label><input type="radio" name="living" value="off_campus"><span>Off campus</span></label></div></fieldset>
-          <div class="form-grid">
-            <div class="field" id="j-area-field" hidden><label for="j-area">Area</label><select class="input" id="j-area" name="area">${HH.options(HH.OFF_CAMPUS_AREAS, 'H-13')}</select></div>
-            <div class="field"><label for="j-hostel">Hostel name</label><input class="input" id="j-hostel" name="hostel" list="hostel-list" maxlength="60" placeholder="e.g. Rumi Hostel">
-              <datalist id="hostel-list">${HH.HOSTELS.map((h) => html`<option value="${h}">`)}</datalist></div>
-          </div>
+          <fieldset><legend>Are you a hostelite or a day scholar? <span class="req" aria-hidden="true">*</span></legend>
+            <div class="segmented"><label><input type="radio" name="living" value="campus" checked><span>Hostelite</span></label><label><input type="radio" name="living" value="off_campus"><span>Day scholar</span></label></div></fieldset>
+          <div class="field" id="j-hostel-field"><label for="j-hostel">Hostel name <span class="req" aria-hidden="true">*</span></label><input class="input" id="j-hostel" name="hostel" list="hostel-list" maxlength="60" placeholder="e.g. Rumi Hostel" aria-describedby="j-hostel-h">
+            <datalist id="hostel-list">${HH.HOSTELS.map((h) => html`<option value="${h}">`)}</datalist><span class="hint" id="j-hostel-h">Shown only to the other student after a request is accepted.</span></div>
           ${pwField('j-pw', 'password', 'Password', 'new-password')}
           <label class="check"><input type="checkbox" name="agreed" required> <span>I agree to the <button type="button" class="link-btn" data-legal="terms">terms of use</button>, the <button type="button" class="link-btn" data-legal="privacy">privacy policy</button> and the <button type="button" class="link-btn" data-legal="prohibited">prohibited-items list</button>.</span></label>
           <p class="form-error" aria-live="assertive"></p>
@@ -80,7 +77,7 @@
     }, 350);
     form.email.addEventListener('input', checkEmail);
     form.email.addEventListener('blur', checkEmail);
-    form.addEventListener('change', (e) => { if (e.target.name === 'living') $('#j-area-field').hidden = e.target.value !== 'off_campus'; });
+    form.addEventListener('change', (e) => { if (e.target.name === 'living') { $('#j-hostel-field').hidden = e.target.value !== 'campus'; HH.clearErrors(form); } });
     form.addEventListener('click', (e) => {
       const b = e.target.closest('[data-legal]'); if (!b) return;
       const L = HH.LEGAL[b.dataset.legal];
@@ -97,6 +94,8 @@
       if (!$('#j-school-field').hidden && !v.school) err('school', 'Choose your school.');
       if (String(v.reg_no).trim().length < 3) err('reg_no', 'Enter your registration number.');
       if (!HH.phoneOk(v.phone)) err('phone', 'Enter a valid phone number, for example 0300 1234567.');
+      if (v.living === 'campus' && String(v.hostel || '').trim().length < 2) err('hostel', 'Enter your hostel name.');
+      if (v.living !== 'campus') v.hostel = '';
       if (!HH.passwordOk(v.password)) err('password', 'Use at least 8 characters with a letter and a number.');
       if (!v.agreed) err('agreed', 'Please tick to agree.');
       if (!ok) { HH.formError(form, 'Please fix the highlighted fields.'); return HH.focusFirstError(form); }
