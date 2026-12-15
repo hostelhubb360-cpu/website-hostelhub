@@ -123,6 +123,12 @@
     }
     if (my !== token) return;
     main.removeAttribute('aria-busy');
+    try {
+      if (window.va && HH.api && HH.api.mode !== 'demo') {
+        const path = '/' + (location.hash.replace(/^#/, '').split('?')[0] || 'home');
+        window.va('pageview', { route: '/' + route.name + (route.arg ? '/[id]' : ''), path });
+      }
+    } catch (e) { /* analytics must never break the site */ }
     progress(false);
     requestAnimationFrame(() => reveal(el));
     if (title) document.title = title;
