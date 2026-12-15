@@ -5,7 +5,7 @@
 
   const C = {
     ink: '#0D1B2A', cream: '#F4F1DE', white: '#FFFDF7', sand: '#E3D8BE', sand2: '#D4C4A8',
-    tan: '#778D7A', brown: '#415A77', dark: '#1B263B', clay: '#A98F6B', green: '#4D6B53'
+    tan: '#778D7A', amber: '#F2A541', brown: '#415A77', dark: '#1B263B', clay: '#A98F6B', green: '#4D6B53'
   };
   const S = `stroke="${C.ink}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
   const shadow = (cx = 100, cy = 168, rx = 62) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="7" fill="${C.ink}" opacity=".12"/>`;
@@ -219,7 +219,7 @@
     }).join('');
     const win = [];
     for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) {
-      win.push(`<rect x="${248 + c * 38}" y="${232 + r * 36}" width="24" height="22" rx="2" fill="${(r + c) % 4 === 1 ? C.tan : C.dark}" stroke="${C.ink}" stroke-width="2.5"/>`);
+      win.push(`<rect x="${248 + c * 38}" y="${232 + r * 36}" width="24" height="22" rx="2" fill="${(r + c) % 4 === 1 ? C.amber : (r + c) % 4 === 3 ? C.tan : C.dark}" stroke="${C.ink}" stroke-width="2.5"/>`);
     }
     return `<svg class="hero-art" viewBox="0 0 600 600" role="img" aria-labelledby="hero-art-t" focusable="false">
       <title id="hero-art-t">A NUST hostel surrounded by a ring of student items that move from one room to the next: a mattress, an air cooler, books, a kettle, a lamp, a chair, a calculator and a hoodie.</title>
@@ -231,7 +231,7 @@
       <rect x="230" y="212" width="140" height="188" fill="${C.cream}" stroke="${C.ink}" stroke-width="3"/>
       ${win.join('')}
       <rect x="286" y="368" width="28" height="32" fill="${C.dark}" stroke="${C.ink}" stroke-width="2.5"/>
-      <path d="M300 160v-26" stroke="${C.ink}" stroke-width="3"/><path d="M300 134h22l-6 7 6 7h-22" fill="${C.tan}" stroke="${C.ink}" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M300 160v-26" stroke="${C.ink}" stroke-width="3"/><path d="M300 134h22l-6 7 6 7h-22" fill="${C.amber}" stroke="${C.ink}" stroke-width="2.5" stroke-linejoin="round"/>
       <g class="hero-check"><circle cx="372" cy="206" r="22" fill="${C.green}" stroke="${C.ink}" stroke-width="3"/>
       <path d="M362 206l7 7 13-14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>
       ${medals}

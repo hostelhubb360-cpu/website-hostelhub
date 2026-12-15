@@ -20,7 +20,7 @@
             <form class="hero-search" role="search" id="hero-search">
               <label class="sr-only" for="hero-q">${t('search')}</label>
               <input id="hero-q" name="q" type="search" placeholder="${t('searchPh')}" autocomplete="off">
-              <button class="btn" type="submit">${raw(icon('search'))}<span class="hide-sm">${t('search')}</span></button>
+              <button class="btn btn-amber" type="submit">${raw(icon('search'))}<span class="hide-sm">${t('search')}</span></button>
             </form>
             <div class="hero-quick">
               <a class="chip" href="#browse?type=sell"><span class="type-dot"></span>${t('forSale')}</a>
@@ -29,7 +29,7 @@
               <a class="chip" href="#browse?verified=1"><span class="vmark">${raw(icon('shieldCheck'))}</span>${t('verifiedRated')}</a>
             </div>
             <div class="row" style="margin-top:26px">
-              <a class="btn" href="#browse">${t('browseItems')} ${raw(icon('arrowR', 'flip-rtl'))}</a>
+              <a class="btn btn-amber" href="#browse">${t('browseItems')} ${raw(icon('arrowR', 'flip-rtl'))}</a>
               <a class="btn btn-ghost" href="#sell">${t('listItem')}</a>
             </div>
           </div>

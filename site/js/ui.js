@@ -260,7 +260,7 @@
           <a class="icon-btn" href="#account" aria-label="${t('account')}" ${cur('account')}>${raw(icon('user'))}</a>`
         : html`<a class="nav-link hide-sm" href="#sign-in" ${cur('sign-in')}>${t('signIn')}</a>
           <a class="icon-btn show-sm" href="#sign-in" aria-label="${t('signIn')}">${raw(icon('user'))}</a>`}
-        <a class="btn btn-sm header-cta hide-sm" href="#sell">${raw(icon('plus'))}${t('listItem')}</a>
+        <a class="btn btn-sm btn-amber header-cta hide-sm" href="#sell">${raw(icon('plus'))}${t('listItem')}</a>
         <a class="icon-btn show-sm" href="#sell" aria-label="${t('listItem')}">${raw(icon('plus'))}</a>
       </div></div>`;
     $('#menu-btn').addEventListener('click', openDrawer);
