@@ -61,7 +61,7 @@
       </div></section>
 
       <section class="section band-dark" aria-labelledby="checks-t" id="trust"><div class="wrap">
-        <div class="section-head"><div><h2 class="h2" id="checks-t">${t('checksTitle')}</h2><p class="lead" style="color:#D9C8B4">${t('checksLead')}</p></div></div>
+        <div class="section-head"><div><h2 class="h2" id="checks-t">${t('checksTitle')}</h2><p class="lead" style="color:#D4C4A8">${t('checksLead')}</p></div></div>
         <div class="checks">
           <div><span class="vtag">${raw(icon('shieldCheck'))}${t('c1tag')}</span><h3 class="h3">${t('c1t')}</h3><p>${t('c1b')}</p></div>
           <div><span class="vtag">${raw(icon('check'))}${t('c2tag')}</span><h3 class="h3">${t('c2t')}</h3><p>${t('c2b')}</p></div>

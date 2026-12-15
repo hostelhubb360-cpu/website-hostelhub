@@ -4,8 +4,8 @@
   const HH = (window.HH = window.HH || {});
 
   const C = {
-    ink: '#2B1D14', cream: '#FBF6EE', white: '#FFFFFF', sand: '#E9DCC7', sand2: '#DCC8A8',
-    tan: '#C99A6A', brown: '#8B5E3C', dark: '#5A3B28', clay: '#B5734A', green: '#2E7D4F'
+    ink: '#0D1B2A', cream: '#F4F1DE', white: '#FFFDF7', sand: '#E3D8BE', sand2: '#D4C4A8',
+    tan: '#778D7A', brown: '#415A77', dark: '#1B263B', clay: '#A98F6B', green: '#4D6B53'
   };
   const S = `stroke="${C.ink}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
   const shadow = (cx = 100, cy = 168, rx = 62) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="7" fill="${C.ink}" opacity=".12"/>`;

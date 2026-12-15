@@ -30,16 +30,16 @@ const KINDS: Record<string, string> = {
 const esc = (s: string) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 
 function emailHtml(title: string, body: string, url: string) {
-  return `<!doctype html><html><body style="margin:0;background:#F6F1E9;font-family:Arial,Helvetica,sans-serif;color:#2B1D14">
+  return `<!doctype html><html><body style="margin:0;background:#F4F1DE;font-family:Arial,Helvetica,sans-serif;color:#0D1B2A">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
-  <table role="presentation" width="100%" style="max-width:520px;background:#fff;border:1px solid #E0D3C0;border-radius:10px" cellpadding="0" cellspacing="0">
-  <tr><td style="padding:22px 28px;border-bottom:1px solid #E0D3C0;font-weight:900;letter-spacing:.04em;text-transform:uppercase">Hostel Hub360</td></tr>
+  <table role="presentation" width="100%" style="max-width:520px;background:#fff;border:1px solid #DAD2BA;border-radius:10px" cellpadding="0" cellspacing="0">
+  <tr><td style="padding:22px 28px;border-bottom:1px solid #DAD2BA;font-weight:900;letter-spacing:.04em;text-transform:uppercase">Hostel Hub360</td></tr>
   <tr><td style="padding:28px">
     <h1 style="margin:0 0 12px;font-size:22px;line-height:1.2">${esc(title)}</h1>
-    <p style="margin:0 0 24px;font-size:15px;line-height:1.55;color:#4A3628">${esc(body)}</p>
-    <a href="${esc(url)}" style="display:inline-block;background:#2B1D14;color:#F6F1E9;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:4px">Open Hostel Hub360</a>
+    <p style="margin:0 0 24px;font-size:15px;line-height:1.55;color:#1B263B">${esc(body)}</p>
+    <a href="${esc(url)}" style="display:inline-block;background:#0D1B2A;color:#F4F1DE;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:4px">Open Hostel Hub360</a>
   </td></tr>
-  <tr><td style="padding:18px 28px;border-top:1px solid #E0D3C0;font-size:12px;color:#76614F">You get these e-mails because you have a Hostel Hub360 account. Turn them off in My account → Profile.</td></tr>
+  <tr><td style="padding:18px 28px;border-top:1px solid #DAD2BA;font-size:12px;color:#415A77">You get these e-mails because you have a Hostel Hub360 account. Turn them off in My account → Profile.</td></tr>
   </table></td></tr></table></body></html>`;
 }
 
