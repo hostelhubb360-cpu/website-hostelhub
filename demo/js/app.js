@@ -77,6 +77,13 @@
   }
   HH.reveal = reveal;
 
+  function progress(on) {
+    let bar = document.getElementById('top-progress');
+    if (!bar) { bar = document.createElement('div'); bar.id = 'top-progress'; bar.setAttribute('aria-hidden', 'true'); document.body.appendChild(bar); }
+    clearTimeout(bar._t);
+    if (on) { bar.className = 'go'; }
+    else { bar.className = 'done'; bar._t = setTimeout(() => { bar.className = ''; }, 450); }
+  }
   async function render(opts) {
     opts = opts || {};
     const route = HH.parseHash(location.hash);
@@ -94,6 +101,7 @@
       return;
     }
     const my = ++token;
+    progress(true);
     const el = document.createElement('div');
     el.className = 'view';
     if (!opts.keep) el.innerHTML = '<div class="boot"><div class="boot-mark" aria-hidden="true"></div><p>Loading…</p></div>';
@@ -115,6 +123,7 @@
     }
     if (my !== token) return;
     main.removeAttribute('aria-busy');
+    progress(false);
     requestAnimationFrame(() => reveal(el));
     if (title) document.title = title;
     if (!opts.keep) {

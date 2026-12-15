@@ -304,6 +304,7 @@
           ${HH.safetyBox()}
         </div>
       </div>
+      ${!own && ds === 'live' && !openReq && !l.reserved ? html`<div class="item-sticky" id="item-sticky"><div><span class="small muted">${catName(l.category)}</span><strong>${HH.priceLabel(l)}</strong></div><button class="btn btn-amber" type="button" id="req-btn-2">${raw(icon('send'))}${l.type === 'sell' ? 'Make an offer' : l.type === 'exchange' ? 'Offer exchange' : 'Request'}</button></div>` : ''}
       <section class="section" style="padding-top:0" aria-labelledby="sim-t"><div class="section-head"><h2 class="h3" id="sim-t">More in ${catName(l.category)}</h2><a class="arrow-link" href="#browse?cat=${l.category}">${t('viewAll')} ${raw(icon('arrowR'))}</a></div><div class="grid" id="similar"></div></section>
     </div>`;
     $$('.tiny-ic', main).forEach((i) => { i.style.display = 'inline'; i.style.verticalAlign = '-4px'; i.setAttribute('width', 16); });
@@ -325,6 +326,8 @@
     });
     const rb = $('#report-btn'); if (rb) rb.addEventListener('click', () => HH.reportDialog({ listing_id: l.id, title: l.title }));
     const qb = $('#req-btn'); if (qb) qb.addEventListener('click', () => requestDialog(l));
+    const qb2 = $('#req-btn-2'); if (qb2) qb2.addEventListener('click', () => requestDialog(l));
+    if (qb && $('#item-sticky')) { const st = $('#item-sticky'); let raf = 0; const upd = () => { raf = 0; const b = document.getElementById('req-btn'); if (!b || !st.isConnected) return; st.classList.toggle('show', b.getBoundingClientRect().bottom < 0); }; const on = () => { if (!raf) raf = requestAnimationFrame(upd); }; addEventListener('scroll', on, { passive: true }); HH.onLeave(() => removeEventListener('scroll', on)); upd(); }
     api().search({ category: l.category }, { limit: 5 }).then((r) => {
       const el = $('#similar'); if (!el) return;
       const items = r.items.filter((x) => x.id !== l.id).slice(0, 4);

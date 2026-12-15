@@ -175,7 +175,7 @@
     return raw(Array.from({ length: n || 8 }, () => `<div class="card sk-card" aria-hidden="true"><div class="card-media skeleton"></div><div class="skeleton sk-line" style="width:70%"></div><div class="skeleton sk-line" style="width:45%"></div></div>`).join(''));
   }
   function empty(title, body, action, artKey) {
-    return html`<div class="empty">${raw(HH.art.itemSvg(artKey || 'box', ''))}<h3 class="h3">${title}</h3><p class="muted">${body || ''}</p>${action || ''}</div>`;
+    return html`<div class="empty"><div class="empty-art" aria-hidden="true"><span class="empty-orb"></span><span class="empty-dot d1"></span><span class="empty-dot d2"></span><span class="empty-dot d3"></span>${raw(HH.art.itemSvg(artKey || 'box', ''))}</div><h3 class="h3">${title}</h3><p class="muted">${body || ''}</p>${action || ''}</div>`;
   }
   function thumb(l) {
     return html`<div class="thumb">${l && l.photos && l.photos.length ? html`<img src="${l.photos[0]}" alt="" loading="lazy">` : raw(HH.art.listingArt(l || {}))}</div>`;
@@ -188,7 +188,7 @@
   function avatar(p, lg) { return html`<span class="avatar ${lg ? 'avatar-lg' : ''}" aria-hidden="true">${HH.initials(p && p.full_name)}</span>`; }
   function sellerCard(p, extra) {
     if (!p) return html`<div class="seller-card"><span class="muted">This student is no longer active.</span></div>`;
-    return html`<div class="seller-card">${avatar(p)}
+    return html`<div class="seller-card">${avatar(p)}<a class="panel-notch" href="#seller-${p.id}" aria-label="${t('viewProfile')}: ${p.full_name}"><span class="notch-btn">${raw(icon('arrowR'))}</span></a>
       <div style="min-width:0;flex:1">
         <a href="#seller-${p.id}" class="h4" style="text-decoration:none">${p.full_name}</a>
         <div class="row" style="gap:6px;margin-top:6px">${p.status === 'approved' ? verifiedBadge() : ''}<span class="badge">${p.school}${p.school_self_selected ? ' · self-selected' : ''}</span></div>
@@ -348,10 +348,18 @@
           <li><a href="#team-sign-in">${t('teamSignIn')}</a></li><li><a href="#how/desks">${t('helpDesks')}</a></li>
           <li><a href="#safety">${t('safetyRules')}</a></li><li><a href="#terms">${t('terms')}</a></li><li><a href="#privacy">${t('privacy')}</a></li></ul></div>
       </div>
-      <div class="footer-word" aria-hidden="true"><svg viewBox="0 0 1000 118" preserveAspectRatio="xMidYMid meet" focusable="false"><text x="0" y="104" textLength="1000" lengthAdjust="spacingAndGlyphs">HOSTEL HUB360</text></svg></div>
+      <div class="footer-word" aria-hidden="true"><svg viewBox="0 0 1000 118" preserveAspectRatio="xMidYMid meet" focusable="false"><defs><pattern id="ftopo" patternUnits="userSpaceOnUse" width="420" height="420"><rect width="420" height="420" fill="#F4F1DE" fill-opacity=".05"/><image href="img/topo-light.svg" width="420" height="420" preserveAspectRatio="none"/></pattern></defs><text x="0" y="104" textLength="1000" lengthAdjust="spacingAndGlyphs" fill="url(#ftopo)" stroke="#F4F1DE" stroke-opacity=".22" stroke-width="1.2">HOSTEL HUB360</text></svg></div>
+      <div class="to-top-row"><button class="to-top" type="button" id="to-top" aria-label="Back to top">${raw(icon('arrowR'))}</button></div>
       <div class="footer-bottom"><span>© ${new Date().getFullYear()} Hostel Hub360. ${t('footNote')}</span><span>${t('footPay')}</span></div>
     </div>`;
   }
+
+  document.addEventListener('click', (e) => {
+    if (e.target.closest && e.target.closest('#to-top')) {
+      window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      const m = document.getElementById('main'); if (m) m.focus({ preventScroll: true });
+    }
+  });
 
   function renderBanner() {
     const slot = $('#banner-slot');

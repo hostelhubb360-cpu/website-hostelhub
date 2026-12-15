@@ -8,7 +8,8 @@
   const isDemo = () => HH.api && HH.api.mode === 'demo';
 
   function side(title, points, art) {
-    return html`<aside class="auth-side"><div>${raw(HH.art.itemSvg(art || 'box', ''))}<h2 class="h2" style="margin-top:24px">${title}</h2></div>
+    return html`<aside class="auth-side"><div class="auth-side-top"><span class="eyebrow">Hostel Hub360</span><h2 class="h2" style="margin-top:14px">${title}</h2></div>
+      <div class="auth-hero" aria-hidden="true">${raw(HH.art.heroSvg())}</div>
       <ul class="stack" style="list-style:none;padding:0;margin:0;--gap:14px">${points.map((p) => html`<li class="row" style="flex-wrap:nowrap;align-items:flex-start"><span class="vmark">${raw(icon('check'))}</span><span>${p}</span></li>`)}</ul></aside>`;
   }
   const pwField = (id, name, label, auto) => html`<div class="field"><label for="${id}">${label} <span class="req" aria-hidden="true">*</span></label>
