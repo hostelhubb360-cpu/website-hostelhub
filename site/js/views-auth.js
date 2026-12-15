@@ -113,6 +113,82 @@
   V.verify = async function (route, main) {
     const saved = JSON.parse(sessionStorage.getItem('hh360-verify') || '{}');
     const email = route.query.email || saved.email || '';
+    // Live site: Supabase sends a confirm LINK. Show a link-first page; the code box stays as a fallback.
+    const linkMode = !isDemo() || route.query.link === '1';
+    if (linkMode) {
+      const outlook = /nust\.edu\.pk$|seecs\.edu\.pk$/i.test(email) ? 'https://outlook.office.com/mail/' : '';
+      main.innerHTML = html`<div class="wrap section"><div class="narrow" style="margin:0 auto;max-width:600px">
+        <p class="eyebrow">Step 2 of 2</p><h1 class="h1" style="font-size:clamp(2rem,5vw,3.2rem);margin:8px 0 14px">Confirm your e-mail</h1>
+        <p class="lead">We sent a <strong>confirmation link</strong> to <strong>${email || 'your university e-mail'}</strong>. Open the e-mail and tap the button inside. You will be signed in and get your Verified NUST Student badge straight away.</p>
+        <ol class="link-steps">
+          <li><span class="link-step-n">1</span><div><strong>Open your university inbox</strong><p>Look for an e-mail from <strong>Hostel Hub360</strong>. Not there? Check <strong>Spam / Junk</strong> and the <strong>Other</strong> tab in Outlook, then mark it <strong>Not spam</strong>.</p></div></li>
+          <li><span class="link-step-n">2</span><div><strong>Tap "Confirm your mail"</strong><p>The link works for one hour. Open it on this phone or computer to be signed in here.</p></div></li>
+          <li><span class="link-step-n">3</span><div><strong>You are in</strong><p>The website opens your account with the Verified badge. Nothing else to type.</p></div></li>
+        </ol>
+        <div class="form-actions" style="margin-top:22px">
+          ${outlook ? html`<a class="btn btn-amber" href="${outlook}" target="_blank" rel="noopener">${raw(icon('send'))}Open Outlook</a>` : ''}
+          <button class="btn btn-ghost" type="button" id="v-resend">Send the link again</button>
+          <button class="btn btn-ghost" type="button" id="v-done">I have confirmed</button>
+        </div>
+        <p class="form-error" id="v-err" aria-live="assertive"></p>
+        <details class="sell-more" style="margin-top:26px"><summary>Got a 6-digit code instead?</summary>
+          <form class="form" id="v-form" novalidate style="margin-top:14px">
+            ${email ? html`<input type="hidden" name="email" value="${email}">` : html`<div class="field"><label for="v-email">University e-mail</label><input class="input" id="v-email" name="email" type="email" required autocomplete="email"></div>`}
+            <div class="field"><label for="v-code">6-digit code</label>
+              <input class="input code-input" id="v-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></div>
+            <p class="form-error" aria-live="assertive"></p>
+            <div class="form-actions"><button class="btn" type="submit">Confirm</button></div>
+          </form></details>
+        <div class="notice" style="margin-top:22px">${raw(icon('info'))}<p class="mt0">Wrong address? <a href="#join">Start again</a>. Already confirmed on another device? <a href="#sign-in">Sign in</a>.</p></div>
+      </div></div>`;
+      const resend = $('#v-resend'), err = $('#v-err'), form = $('#v-form');
+      let cool = 0, timer;
+      const cooldown = (sec) => {
+        cool = sec; resend.disabled = true; clearInterval(timer);
+        const tick = () => { resend.textContent = cool > 0 ? 'Send the link again (' + cool + 's)' : 'Send the link again'; if (cool-- <= 0) { resend.disabled = false; clearInterval(timer); } };
+        tick(); timer = setInterval(tick, 1000);
+      };
+      if (!isDemo()) cooldown(45);
+      const done = async () => {
+        await HH.refreshMe();
+        if (state.me) {
+          sessionStorage.removeItem('hh360-verify');
+          HH.toast(state.me.status === 'approved' ? 'Confirmed! You are now a Verified NUST Student.' : 'E-mail confirmed. The team will approve your account soon.', 'ok');
+          location.hash = '#account?welcome=1'; return true;
+        }
+        return false;
+      };
+      resend.addEventListener('click', async () => {
+        err.textContent = '';
+        const em = email || (form.email && form.email.value.trim());
+        if (!em) { err.textContent = 'Enter your e-mail in the box below first.'; return; }
+        try {
+          const r = await HH.busy(resend, () => api().resendCode(em, 'signup'));
+          if (r && r.demoCode) sessionStorage.setItem('hh360-verify', JSON.stringify({ email: em, code: r.demoCode }));
+          HH.toast('A new confirmation link is on its way. Use the newest e-mail.', 'ok'); cooldown(60);
+        } catch (e) { err.textContent = e.message; }
+      });
+      $('#v-done').addEventListener('click', async () => {
+        err.textContent = '';
+        const ok = await HH.busy($('#v-done'), done);
+        if (!ok) err.textContent = 'Not confirmed here yet. Tap the link in the e-mail first. If you opened it on another device, sign in here with your e-mail and password.';
+      });
+      // if the link is opened in another tab of this browser, this page notices and moves on
+      const poll = setInterval(async () => {
+        if (!document.body.contains(resend)) return clearInterval(poll);
+        if (document.visibilityState === 'visible' && await done()) clearInterval(poll);
+      }, 5000);
+      form.code.addEventListener('input', () => { form.code.value = form.code.value.replace(/\D/g, '').slice(0, 6); if (form.code.value.length === 6) form.requestSubmit(); });
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault(); HH.clearErrors(form);
+        if (!/^\d{6}$/.test(form.code.value)) { HH.fieldError(form, 'code', 'Enter the 6 digits from the e-mail.'); return form.code.focus(); }
+        try {
+          await HH.busy(form.querySelector('[type="submit"]'), () => api().verifyCode(form.email.value, form.code.value, 'signup'));
+          if (!(await done())) location.hash = '#sign-in';
+        } catch (ex) { HH.formError(form, ex.message); form.code.select(); }
+      });
+      return 'Confirm your e-mail — Hostel Hub360';
+    }
     main.innerHTML = html`<div class="wrap section"><div class="narrow" style="margin:0 auto;max-width:560px">
       <p class="eyebrow">Step 2 of 2</p><h1 class="h1" style="font-size:clamp(2rem,5vw,3.2rem);margin:8px 0 14px">Check your e-mail</h1>
       <p class="lead">We sent a 6-digit code to <strong>${email || 'your university e-mail'}</strong>. Enter it below. The code works for one hour.</p>

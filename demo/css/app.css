@@ -758,3 +758,9 @@ html[dir="rtl"] .marquee-track { animation-name: marquee-rtl; }
 .tabs [aria-selected="true"], .tabs a[aria-current="page"] { box-shadow: inset 0 -3px 0 var(--amber); }
 .choice-card:has(input:checked) { box-shadow: inset 0 0 0 2px var(--amber); }
 .step-n { color: var(--amber); -webkit-text-stroke: 1.5px var(--ink); }
+
+/* confirm-by-link page */
+.link-steps { list-style: none; padding: 0; margin: 22px 0 0; display: grid; gap: 12px; }
+.link-steps li { display: flex; gap: 14px; align-items: flex-start; padding: 16px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+.link-steps p { margin: 4px 0 0; color: var(--ink-2); font-size: 14.5px; }
+.link-step-n { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--amber); color: #0D1B2A; font: 850 15px/1 var(--head); font-stretch: 125%; }

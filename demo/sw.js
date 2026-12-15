@@ -1,6 +1,6 @@
 /* Hostel Hub360 service worker: caches the app shell so it opens fast and offline.
    Data from Supabase is never cached. Bump VERSION when you change files. */
-const VERSION = 'hh360-demo-v9';
+const VERSION = 'hh360-demo-v10';
 const SHELL = ['./', 'index.html', 'config.js', 'css/app.css', 'fonts/archivo-wdth.woff2', 'fonts/inter.woff2',
   'vendor/supabase.js', 'js/util.js', 'js/i18n.js', 'js/art.js', 'js/api-demo.js', 'js/api-supabase.js', 'js/ui.js',
   'js/views-public.js', 'js/views-auth.js', 'js/views-account.js', 'js/views-team.js', 'js/app.js',
