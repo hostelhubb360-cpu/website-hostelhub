@@ -70,11 +70,6 @@
         <a class="btn btn-light btn-ghost" href="#browse?verified=1" style="margin-top:36px">${t('seeVerified')} ${raw(icon('arrowR', 'flip-rtl'))}</a>
       </div></section>
 
-      <section class="section" aria-labelledby="free-t"><div class="wrap">
-        <div class="section-head"><div><h2 class="h2" id="free-t">${t('freeTitle')}</h2><p class="muted" id="donated-line"></p></div>
-          <a class="arrow-link" href="#donate">${t('donationDrive')} ${raw(icon('arrowR'))}</a></div>
-        <div class="grid" id="home-free">${HH.skeletonCards(4)}</div></div></section>
-
       <section class="section band-sand" aria-labelledby="wanted-t"><div class="wrap">
         <div class="section-head"><div><h2 class="h2" id="wanted-t">${t('wantedTitle')}</h2><p class="lead">${t('wantedLead')}</p></div>
           <div class="row"><a class="btn btn-ghost" href="#wanted?post=1">${raw(icon('plus'))}${t('postWanted')}</a><a class="arrow-link" href="#wanted">${t('allWanted')} ${raw(icon('arrowR'))}</a></div></div>
@@ -100,9 +95,7 @@
       } catch (e) { el.innerHTML = ''; HH.errorToast(e); }
     };
     fill('home-fresh', {}, 8);
-    fill('home-free', { type: 'donate' }, 4);
     if (s.moving_out_mode) fill('home-moving', { moving_out: true }, 4);
-    api().publicStats().then((st) => { const el = $('#donated-line'); if (el && st) el.textContent = st.donated + ' ' + t('donatedCount') + ' · ' + st.free_live + ' free right now'; }).catch(() => {});
     api().wantedList().then((ws) => {
       const el = $('#home-wanted'); if (!el) return;
       el.innerHTML = ws.slice(0, 3).map(wantedCard).join('') || '<p class="muted">No wanted posts yet.</p>';
