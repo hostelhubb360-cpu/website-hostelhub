@@ -19,5 +19,5 @@ window.HH_CONFIG = {
   DEMO_MODE: true,               // DEMO build: always uses sample data saved in this browser
 
   SITE_NAME: 'Hostel Hub360',
-  SUPPORT_EMAIL: 'team@hostelhub360.example' // shown on the help pages
+  SUPPORT_EMAIL: 'hostel.hubb360@gmail.com' // shown on the help pages
 };

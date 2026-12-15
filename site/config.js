@@ -8,5 +8,5 @@ window.HH_CONFIG = {
   DEMO_MODE: false,
 
   SITE_NAME: 'Hostel Hub360',
-  SUPPORT_EMAIL: 'team@hostelhub360.example'
+  SUPPORT_EMAIL: 'hostel.hubb360@gmail.com'
 };
