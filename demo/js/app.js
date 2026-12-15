@@ -123,7 +123,7 @@
 
   function toggleTheme() {
     const root = document.documentElement;
-    const dark = root.dataset.theme === 'dark' || (!root.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
+    const dark = root.dataset.theme === 'dark';
     root.dataset.theme = dark ? 'light' : 'dark';
     try { localStorage.setItem('hh360-theme', root.dataset.theme); } catch (e) { /* ignore */ }
     HH.toast(dark ? 'Light mode' : 'Dark mode', 'ok');

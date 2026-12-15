@@ -269,7 +269,7 @@
   function openDrawer() {
     const d = $('#drawer');
     const me = state.me;
-    const dark = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
+    const dark = document.documentElement.dataset.theme === 'dark';
     d.innerHTML = html`<div class="drawer-backdrop" data-close></div>
       <nav class="drawer-panel" aria-label="${t('menu')}" role="dialog" aria-modal="true">
         <div class="drawer-head"><a class="brand" href="#home">${raw(HH.art.logoMark(34))}<span class="brand-name">Hostel Hub360</span></a>
